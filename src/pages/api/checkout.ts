@@ -6,6 +6,7 @@ import { gameServer } from '../../db/schema';
 import { auth } from '../../lib/auth';
 import { getPlanBySlug, getPriceIdForPlan, getDefaultPlan } from '../../lib/plans';
 import { ensureStripeCustomerIdForUser } from '../../lib/stripe-customer';
+import { stripePriceIdEnvName } from '../../lib/stripe-mode';
 import { getPublicSiteUrl, getStripe } from '../../lib/stripe-server';
 
 export const prerender = false;
@@ -35,7 +36,7 @@ export const POST: APIRoute = async ({ request }) => {
 	if (!priceId) {
 		return new Response(
 			JSON.stringify({
-				error: `No Stripe price configured for plan "${plan.slug}". Set ${plan.priceIdEnv} (or STRIPE_PRICE_ID for starter).`,
+				error: `No plan price configured for "${plan.slug}". Set ${stripePriceIdEnvName(plan.slug)} in .env.`,
 			}),
 			{ status: 503, headers: { 'content-type': 'application/json' } },
 		);

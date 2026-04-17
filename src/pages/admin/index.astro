@@ -1,182 +1,212 @@
 ---
-import { desc, eq } from 'drizzle-orm';
-import SiteLayout from '../../layouts/SiteLayout.astro';
+import { desc, eq, sql } from 'drizzle-orm';
+import AdminLayout from '../../layouts/AdminLayout.astro';
 import { getDb } from '../../db';
-import { user as userTable, gameServer, subscription } from '../../db/schema';
+import {
+	auditLog,
+	gameServer,
+	subscription,
+	user as userTable,
+} from '../../db/schema';
 
 export const prerender = false;
 
-const users = await getDb()
-	.select({
-		id: userTable.id,
-		email: userTable.email,
-		name: userTable.name,
-		role: userTable.role,
-	})
-	.from(userTable)
-	.orderBy(desc(userTable.createdAt))
-	.limit(200);
+const db = getDb();
 
-const servers = await getDb()
+const [userCountRow] = await db
+	.select({ count: sql<number>`COUNT(*)::int` })
+	.from(userTable);
+const [adminCountRow] = await db
+	.select({ count: sql<number>`COUNT(*)::int` })
+	.from(userTable)
+	.where(eq(userTable.role, 'admin'));
+const [serverTotalRow] = await db
+	.select({ count: sql<number>`COUNT(*)::int` })
+	.from(gameServer);
+const [serverActiveRow] = await db
+	.select({ count: sql<number>`COUNT(*)::int` })
+	.from(gameServer)
+	.where(eq(gameServer.status, 'active'));
+const [serverPendingRow] = await db
+	.select({ count: sql<number>`COUNT(*)::int` })
+	.from(gameServer)
+	.where(eq(gameServer.status, 'pending'));
+const [serverSuspendedRow] = await db
+	.select({ count: sql<number>`COUNT(*)::int` })
+	.from(gameServer)
+	.where(eq(gameServer.status, 'suspended'));
+const [subActiveRow] = await db
+	.select({ count: sql<number>`COUNT(*)::int` })
+	.from(subscription)
+	.where(eq(subscription.status, 'active'));
+
+const recentServers = await db
 	.select({
 		id: gameServer.id,
 		name: gameServer.name,
 		status: gameServer.status,
-		userId: gameServer.userId,
-		pterodactylServerId: gameServer.pterodactylServerId,
-		subId: subscription.stripeSubscriptionId,
-		subStatus: subscription.status,
+		planSlug: gameServer.planSlug,
+		createdAt: gameServer.createdAt,
+		userEmail: userTable.email,
+		userId: userTable.id,
 	})
 	.from(gameServer)
-	.leftJoin(subscription, eq(gameServer.subscriptionId, subscription.id))
+	.innerJoin(userTable, eq(gameServer.userId, userTable.id))
 	.orderBy(desc(gameServer.createdAt))
-	.limit(200);
+	.limit(6);
+
+const recentAudit = await db
+	.select({
+		id: auditLog.id,
+		action: auditLog.action,
+		createdAt: auditLog.createdAt,
+		actorUserId: auditLog.actorUserId,
+		details: auditLog.details,
+	})
+	.from(auditLog)
+	.orderBy(desc(auditLog.createdAt))
+	.limit(8);
+
+function statusTone(status: string) {
+	if (status === 'active') return 'ok';
+	if (status === 'pending') return 'warn';
+	if (status === 'suspended' || status === 'terminated') return 'bad';
+	return 'muted';
+}
+
+function timeAgo(date: Date): string {
+	const diff = Date.now() - date.getTime();
+	const m = Math.floor(diff / 60_000);
+	if (m < 1) return 'just now';
+	if (m < 60) return `${m}m ago`;
+	const h = Math.floor(m / 60);
+	if (h < 24) return `${h}h ago`;
+	const d = Math.floor(h / 24);
+	return `${d}d ago`;
+}
 ---
 
-<SiteLayout title="Admin — Ferrix">
-	<section style="padding-top: 2rem;">
-		<p class="hero-eyebrow">Admin</p>
-		<h1 class="page-title" style="font-size: clamp(2rem, 5vw, 2.6rem);">
-			Operations <span class="accent">overview</span>
-		</h1>
-		<p class="muted" style="margin: 0;">Accounts, servers, and Stripe state. Destructive actions are audited.</p>
-	</section>
+<AdminLayout
+	title="Admin dashboard — Ferrix"
+	active="dashboard"
+	eyebrow="Admin"
+	heading="Operations"
+	accent="overview"
+	lead="At-a-glance health of accounts, services, and billing."
+>
+	<a slot="actions" class="btn btn-sm" href="/admin/users">Manage clients</a>
+	<a slot="actions" class="btn btn-sm btn-ghost" href="/admin/services">Manage services</a>
 
-	<h2 class="section-title" style="margin-top: 2.25rem; text-align: left; font-size: 1.25rem;">Users</h2>
-	<div class="card" style="padding: 0; overflow: hidden;">
-		<table class="table" style="margin: 0;">
-			<thead>
-				<tr>
-					<th style="padding-left: 1rem;">Email</th>
-					<th>Name</th>
-					<th style="padding-right: 1rem;">Role</th>
-				</tr>
-			</thead>
-			<tbody>
-				{users.map((u) => (
-					<tr>
-						<td style="padding-left: 1rem;">{u.email}</td>
-						<td class="muted">{u.name}</td>
-						<td style="padding-right: 1rem;">
-							<span class={`pill ${u.role === 'admin' ? 'pill-ok' : ''}`}>{u.role}</span>
-						</td>
-					</tr>
-				))}
-			</tbody>
-		</table>
+	<div class="kpi-grid">
+		<div class="kpi">
+			<p class="kpi-label">Clients</p>
+			<p class="kpi-value">{userCountRow?.count ?? 0}</p>
+			<p class="kpi-foot">{adminCountRow?.count ?? 0} admin{(adminCountRow?.count ?? 0) === 1 ? '' : 's'}</p>
+		</div>
+		<div class="kpi">
+			<p class="kpi-label">Services</p>
+			<p class="kpi-value">{serverTotalRow?.count ?? 0}</p>
+			<p class="kpi-foot">
+				<span class="pill pill-ok">{serverActiveRow?.count ?? 0} active</span>
+				{' '}
+				<span class="pill pill-warn">{serverPendingRow?.count ?? 0} pending</span>
+			</p>
+		</div>
+		<div class="kpi">
+			<p class="kpi-label">Suspended</p>
+			<p class="kpi-value">{serverSuspendedRow?.count ?? 0}</p>
+			<p class="kpi-foot">Needs attention if &gt; 0</p>
+		</div>
+		<div class="kpi">
+			<p class="kpi-label">Active subscriptions</p>
+			<p class="kpi-value">{subActiveRow?.count ?? 0}</p>
+			<p class="kpi-foot">Billing status = active</p>
+		</div>
 	</div>
 
-	<h2 class="section-title" style="margin-top: 2.25rem; text-align: left; font-size: 1.25rem;">Game servers</h2>
-	<div class="card" style="padding: 0; overflow: hidden;">
-		<table class="table" style="margin: 0;">
-			<thead>
-				<tr>
-					<th style="padding-left: 1rem;">Name</th>
-					<th>Status</th>
-					<th>User</th>
-					<th>Panel id</th>
-					<th>Stripe sub</th>
-					<th style="padding-right: 1rem;">Actions</th>
-				</tr>
-			</thead>
-			<tbody>
-				{servers.map((s) => (
-					<tr data-server-id={s.id}>
-						<td style="padding-left: 1rem;">{s.name}</td>
-						<td><span class="pill">{s.status}</span></td>
-						<td class="muted">{s.userId.slice(0, 8)}…</td>
-						<td>{s.pterodactylServerId ?? '—'}</td>
-						<td class="muted">{s.subStatus ?? '—'}</td>
-						<td style="padding-right: 1rem;">
-							<button
-								type="button"
-								class="link-btn admin-suspend"
-								data-id={s.id}
-								disabled={!s.pterodactylServerId}
-							>
-								Suspend
-							</button>
-							<span class="muted" style="margin: 0 0.4rem;">·</span>
-							<button
-								type="button"
-								class="link-btn admin-unsuspend"
-								data-id={s.id}
-								disabled={!s.pterodactylServerId}
-							>
-								Unsuspend
-							</button>
-						</td>
-					</tr>
-				))}
-			</tbody>
-		</table>
+	<div class="panel">
+		<div class="panel-header">
+			<h2 class="panel-title">Recent services</h2>
+			<a class="btn btn-sm btn-ghost" href="/admin/services">View all →</a>
+		</div>
+		<div class="panel-body panel-body-flush">
+			{recentServers.length === 0 ? (
+				<p class="admin-table-empty">No services yet.</p>
+			) : (
+				<table class="admin-table">
+					<thead>
+						<tr>
+							<th>Name</th>
+							<th>Client</th>
+							<th>Plan</th>
+							<th>Status</th>
+							<th>Created</th>
+						</tr>
+					</thead>
+					<tbody>
+						{recentServers.map((s) => (
+							<tr>
+								<td><a href={`/admin/services/${s.id}`}>{s.name}</a></td>
+								<td><a href={`/admin/users/${s.userId}`}>{s.userEmail}</a></td>
+								<td class="row-meta">{s.planSlug}</td>
+								<td><span class={`pill pill-${statusTone(s.status)}`}>{s.status}</span></td>
+								<td class="row-meta">{timeAgo(s.createdAt)}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			)}
+		</div>
 	</div>
-</SiteLayout>
 
-<script>
-	document.querySelectorAll('.admin-suspend').forEach((btn) => {
-		btn.addEventListener('click', async () => {
-			const id = btn.getAttribute('data-id');
-			if (!id) return;
-			await fetch('/api/admin/game-server/suspend', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ gameServerId: id }),
-				credentials: 'include',
-			});
-			location.reload();
-		});
-	});
-	document.querySelectorAll('.admin-unsuspend').forEach((btn) => {
-		btn.addEventListener('click', async () => {
-			const id = btn.getAttribute('data-id');
-			if (!id) return;
-			await fetch('/api/admin/game-server/unsuspend', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ gameServerId: id }),
-				credentials: 'include',
-			});
-			location.reload();
-		});
-	});
-</script>
+	<div class="panel">
+		<div class="panel-header">
+			<h2 class="panel-title">Recent activity</h2>
+			<a class="btn btn-sm btn-ghost" href="/admin/audit">Full audit log →</a>
+		</div>
+		<div class="panel-body panel-body-flush">
+			{recentAudit.length === 0 ? (
+				<p class="admin-table-empty">No audit entries yet.</p>
+			) : (
+				<table class="admin-table">
+					<thead>
+						<tr>
+							<th>When</th>
+							<th>Action</th>
+							<th>Actor</th>
+							<th>Details</th>
+						</tr>
+					</thead>
+					<tbody>
+						{recentAudit.map((a) => (
+							<tr>
+								<td class="row-meta">{timeAgo(a.createdAt)}</td>
+								<td><code>{a.action}</code></td>
+								<td class="row-meta">{a.actorUserId ? `${a.actorUserId.slice(0, 8)}…` : 'system'}</td>
+								<td class="row-meta">
+									{a.details ? (
+										<code style="font-size: 0.78rem;">
+											{JSON.stringify(a.details).slice(0, 80)}
+											{JSON.stringify(a.details).length > 80 ? '…' : ''}
+										</code>
+									) : '—'}
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			)}
+		</div>
+	</div>
+</AdminLayout>
 
 <style>
-	.accent {
-		color: var(--bh-green, #8bd66e);
-	}
-	.pill {
-		display: inline-block;
-		padding: 0.15rem 0.6rem;
-		border-radius: 999px;
-		font-size: 0.78rem;
-		font-weight: 600;
-		text-transform: capitalize;
-		background: rgba(255, 255, 255, 0.08);
-		color: #d3d9e3;
-		border: 1px solid rgba(255, 255, 255, 0.1);
-	}
-	.pill-ok {
-		background: rgba(139, 214, 110, 0.14);
-		color: #b6e69f;
-		border-color: rgba(139, 214, 110, 0.35);
-	}
-	.link-btn {
-		background: none;
-		border: none;
-		color: var(--bh-green, #8bd66e);
-		font: inherit;
-		font-weight: 600;
-		cursor: pointer;
-		padding: 0;
-	}
-	.link-btn:hover {
-		text-decoration: underline;
-	}
-	.link-btn:disabled {
-		opacity: 0.4;
-		cursor: not-allowed;
-		color: #8b95a8;
+	code {
+		font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+		background: rgba(0, 0, 0, 0.3);
+		padding: 0.1rem 0.45rem;
+		border-radius: 5px;
+		color: #d8e3c6;
+		font-size: 0.82rem;
 	}
 </style>

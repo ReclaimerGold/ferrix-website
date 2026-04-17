@@ -17,7 +17,7 @@ const { user } = Astro.locals;
 		</p>
 	</section>
 
-	<div class="plan-grid">
+	<div class="plan-grid" id="plans">
 		{plans.map((plan) => (
 			<article class={`plan-card${plan.highlight ? ' plan-card-highlight' : ''}`} data-slug={plan.slug}>
 				{plan.highlight ? <span class="plan-badge">Most popular</span> : null}
@@ -62,7 +62,7 @@ const { user } = Astro.locals;
 	</div>
 
 	<p class="muted" style="text-align: center; margin-top: 2rem; font-size: 0.9rem;">
-		Your server provisions automatically after Stripe confirms the subscription. Cancel from the dashboard and it suspends immediately.
+		Your server comes online automatically after your plan is paid. Cancel anytime from the dashboard — we’ll stop the server when you do.
 	</p>
 </SiteLayout>
 

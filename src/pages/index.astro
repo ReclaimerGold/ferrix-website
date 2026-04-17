@@ -1,75 +1,525 @@
 ---
+import HeroMesh from '../components/HeroMesh.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
+import { listPlans } from '../lib/plans';
+
+const plans = listPlans();
+const starter = plans[0];
+const elite = plans[plans.length - 1];
 ---
 
 <SiteLayout
-	title="Ferrix — Minecraft server hosting"
-	description="Low-latency Minecraft hosting with instant setup, mod-friendly infrastructure, and a panel you control."
+	title="Ferrix — Minecraft &amp; ATM10 server hosting"
+	description="Minecraft Java hosting for modpacks like All the Mods 10 (ATM10). Simple plans, automatic setup, and a full game panel to manage your world."
 >
-	<section class="hero">
-		<p class="hero-eyebrow">Game servers · Java edition</p>
-		<h1 class="page-title">
-			Minecraft server hosting<br />
-			<span class="accent">that actually performs</span>
-		</h1>
-		<p class="hero-sub">
-			Spin up survival, modded, or minigame servers with Stripe billing and Pterodactyl automation — the same stack serious hosts use,
-			without building it all from scratch.
-		</p>
-		<div class="hero-cta">
-			<a class="btn" href="/register">Create server</a>
-			<a class="btn btn-secondary" href="/pricing">View plans</a>
-		</div>
-		<div class="trust-strip">
-			<strong>Panel-ready</strong>
-			<span>·</span>
-			<span>Webhook-driven provisioning</span>
-			<span>·</span>
-			<span>Built for operators who outgrow spreadsheets</span>
-		</div>
-	</section>
+	<div class="home-page">
+		<HeroMesh>
+			<section class="hero hero--mesh hero--mega">
+				<p class="hero-eyebrow">Minecraft Java · Modpacks · ATM10</p>
+				<h1 class="page-title">
+					High-performance<br />
+					<span class="accent gradient-ink">Minecraft server hosting</span>
+				</h1>
+				<p class="hero-sub hero-sub--wide">
+					Powerful servers for survival, minigames, and heavy kitchen-sink packs — including <strong>All the Mods 10</strong>. Pick a plan,
+					go through checkout, and your world comes online when payment clears.
+				</p>
+				<div class="hero-cta">
+					<a class="btn" href="/register">Get started</a>
+					<a class="btn btn-secondary" href="/pricing">View plans</a>
+				</div>
+			</section>
+		</HeroMesh>
 
-	<h2 class="section-title">Why Ferrix</h2>
-	<div class="feature-grid">
-		<div class="feature-card">
-			<div class="feature-icon" aria-hidden="true">⚡</div>
-			<h3>Fast paths to production</h3>
-			<p>Checkout hooks into Stripe; your panel gets the signal and provisions when payment clears.</p>
-		</div>
-		<div class="feature-card">
-			<div class="feature-icon" aria-hidden="true">🎮</div>
-			<h3>Pterodactyl under the hood</h3>
-			<p>Use the Application API for users and servers — the same control layer trusted by large hosts.</p>
-		</div>
-		<div class="feature-card">
-			<div class="feature-icon" aria-hidden="true">🛡️</div>
-			<h3>Accounts that match billing</h3>
-			<p>Customers sign in on your domain; subscriptions and server rows stay tied together in your database.</p>
-		</div>
-	</div>
+		<!-- Pebble-style product band: headline + CTA + spec bullets -->
+		<section class="home-band home-band--dark" aria-labelledby="home-product-title">
+			<div class="home-inner">
+				<div class="product-split">
+					<div class="product-copy">
+						<p class="home-kicker">Minecraft hosting</p>
+						<h2 id="home-product-title" class="home-h2">
+							Lag-friendly servers for Java, modded, and ATM10-scale packs
+						</h2>
+						<p class="home-lead">
+							Transparent tiers from <strong>{starter.label}</strong> ({starter.memoryMb / 1024} GB RAM) through <strong>{elite.label}</strong> ({elite.memoryMb / 1024} GB RAM) — upgrade or
+							cancel from your dashboard.
+						</p>
+					</div>
+					<div class="product-cta">
+						<p class="product-from">
+							<span class="product-from-label">Plans for communities of all sizes</span>
+						</p>
+						<div class="product-actions">
+							<a class="btn btn-lg" href="/pricing">View plans</a>
+							<a class="btn btn-secondary btn-lg" href="/pricing#plans">Compare specs</a>
+						</div>
+					</div>
+				</div>
+				<ul class="home-specs" aria-label="What you get">
+					<li>
+						<span class="home-spec-check" aria-hidden="true">✓</span>
+						Java edition &amp; modpack-friendly images
+					</li>
+					<li>
+						<span class="home-spec-check" aria-hidden="true">✓</span>
+						{starter.memoryMb / 1024}–{elite.memoryMb / 1024} GB RAM tiers
+					</li>
+					<li>
+						<span class="home-spec-check" aria-hidden="true">✓</span>
+						{starter.diskMb / 1024}–{elite.diskMb / 1024} GB SSD space by plan
+					</li>
+					<li>
+						<span class="home-spec-check" aria-hidden="true">✓</span>
+						Full panel: files, console, power
+					</li>
+					<li>
+						<span class="home-spec-check" aria-hidden="true">✓</span>
+						Subscriptions stay tied to your server
+					</li>
+					<li>
+						<span class="home-spec-check" aria-hidden="true">✓</span>
+						Built for ATM10 &amp; other heavy modpacks on higher tiers
+					</li>
+				</ul>
+			</div>
+		</section>
 
-	<h2 class="section-title">Built for growth</h2>
-	<div class="feature-grid">
-		<div class="feature-card">
-			<div class="feature-icon" aria-hidden="true">💳</div>
-			<h3>Stripe subscriptions</h3>
-			<p>Hosted checkout and webhooks — suspend or unsuspend when subscriptions change.</p>
-		</div>
-		<div class="feature-card">
-			<div class="feature-icon" aria-hidden="true">📊</div>
-			<h3>Admin overview</h3>
-			<p>See users, servers, and subscription state in one place; act when something needs attention.</p>
-		</div>
-		<div class="feature-card">
-			<div class="feature-icon" aria-hidden="true">🐳</div>
-			<h3>Docker-friendly</h3>
-			<p>Ship the Astro app in a container with migrations on boot — match prod and dev with compose.</p>
-		</div>
+		<section class="home-section">
+			<h2 class="home-section-title">Why choose Ferrix</h2>
+			<p class="home-section-sub">Everything you need to run a serious Minecraft server — without running your own datacenter.</p>
+			<div class="why-grid">
+				<article class="why-card">
+					<div class="why-icon" aria-hidden="true">⚡</div>
+					<h3 class="why-title">Fast setup</h3>
+					<p class="why-text">Finish payment and your server is created for you — less waiting, more mining.</p>
+				</article>
+				<article class="why-card">
+					<div class="why-icon" aria-hidden="true">🎮</div>
+					<h3 class="why-title">Real game panel</h3>
+					<p class="why-text">Upload worlds, edit files, use the console, and control power — the tools modded servers actually need.</p>
+				</article>
+				<article class="why-card">
+					<div class="why-icon" aria-hidden="true">📦</div>
+					<h3 class="why-title">Modpack-ready</h3>
+					<p class="why-text">From vanilla to ATM10-style packs — pick RAM that matches your pack weight.</p>
+				</article>
+				<article class="why-card">
+					<div class="why-icon" aria-hidden="true">💳</div>
+					<h3 class="why-title">Simple billing</h3>
+					<p class="why-text">One account links your plan and your world — easy to upgrade when your community grows.</p>
+				</article>
+				<article class="why-card">
+					<div class="why-icon" aria-hidden="true">📊</div>
+					<h3 class="why-title">Host dashboard</h3>
+					<p class="why-text">See players, servers, and who’s paid — built for people running more than one box.</p>
+				</article>
+				<article class="why-card">
+					<div class="why-icon" aria-hidden="true">🛡️</div>
+					<h3 class="why-title">Built to stay online</h3>
+					<p class="why-text">Infrastructure meant to run around the clock so your friends can connect when they want.</p>
+				</article>
+			</div>
+		</section>
+
+		<section class="home-band home-band--stats" aria-label="At a glance">
+			<div class="home-inner">
+				<div class="stats-row">
+					<div class="stat-block">
+						<p class="stat-value">{plans.length}</p>
+						<p class="stat-label">RAM tiers</p>
+					</div>
+					<div class="stat-block">
+						<p class="stat-value">{elite.memoryMb / 1024} GB</p>
+						<p class="stat-label">Top plan RAM</p>
+					</div>
+					<div class="stat-block">
+						<p class="stat-value">Java</p>
+						<p class="stat-label">Edition focus</p>
+					</div>
+					<div class="stat-block">
+						<p class="stat-value">24/7</p>
+						<p class="stat-label">Hosting mindset</p>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="home-section">
+			<h2 class="home-section-title">Built for every kind of world</h2>
+			<p class="home-section-sub">Whether you’re a small friend group or a growing community — start where you fit.</p>
+			<div class="persona-grid">
+				<article class="persona-card">
+					<h3 class="persona-title">Survival &amp; SMP</h3>
+					<p class="persona-text">Vanilla or light plugins — lower tiers cover co-op worlds and small player counts.</p>
+				</article>
+				<article class="persona-card">
+					<h3 class="persona-title">Modpacks &amp; ATM10</h3>
+					<p class="persona-text">Heavy kitchen-sink packs need RAM and disk — scale up to Elite for headroom.</p>
+				</article>
+				<article class="persona-card">
+					<h3 class="persona-title">Minigames &amp; hubs</h3>
+					<p class="persona-text">Split traffic across plans as you add arenas, lobby servers, or event nights.</p>
+				</article>
+				<article class="persona-card">
+					<h3 class="persona-title">Communities &amp; admins</h3>
+					<p class="persona-text">Dashboards and roles for people who outgrow “one spreadsheet and a dream.”</p>
+				</article>
+			</div>
+		</section>
+
+		<section class="home-cta-band" aria-labelledby="home-cta-title">
+			<div class="home-inner home-cta-inner">
+				<h2 id="home-cta-title" class="home-cta-title">Ready to open your server to players?</h2>
+				<p class="home-cta-lead">Create an account and pick a plan — your world can be next.</p>
+				<div class="home-cta-actions">
+					<a class="btn btn-lg" href="/register">Create account</a>
+					<a class="btn btn-secondary btn-lg" href="/pricing">See pricing</a>
+				</div>
+			</div>
+		</section>
 	</div>
 </SiteLayout>
 
-<style>
-	.accent {
+<style is:global>
+	/* Global + .home-page prefix: scoped styles do not reliably apply to slot content inside HeroMesh. */
+	.home-page {
+		--home-max: 1100px;
+		--home-gutter: 1.25rem;
+	}
+
+	/* Full-bleed sections inside constrained .main */
+	.home-page .home-band {
+		width: 100vw;
+		max-width: 100vw;
+		position: relative;
+		left: 50%;
+		transform: translateX(-50%);
+		box-sizing: border-box;
+		padding: 2.75rem var(--home-gutter);
+		margin-top: 0;
+	}
+
+	.home-page .home-inner {
+		max-width: var(--home-max);
+		margin: 0 auto;
+	}
+
+	/* Hero mesh: spacing + wider sub */
+	.home-page :global(.hero-mesh-inner .hero--mesh) {
+		padding-top: 0;
+		padding-bottom: 0;
+	}
+
+	.home-page .hero--mega {
+		padding-bottom: 0.5rem;
+	}
+
+	.home-page .hero-sub--wide {
+		max-width: min(46rem, 100%);
+	}
+
+	.home-page :global(h1.page-title .accent.gradient-ink) {
+		background: linear-gradient(
+			105deg,
+			var(--bh-green, #8bd66e) 0%,
+			#c4e8b0 38%,
+			var(--bh-orange, #ff6b2c) 100%
+		);
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+		color: transparent;
+	}
+
+	/* Dark product band (Pebble-style strip) */
+	.home-page .home-band--dark {
+		margin-top: 2rem;
+		background:
+			linear-gradient(180deg, rgba(18, 23, 31, 0.97) 0%, rgba(12, 15, 20, 0.99) 100%),
+			radial-gradient(ellipse 80% 60% at 80% 0%, rgba(139, 214, 110, 0.08), transparent 50%);
+		border-top: 1px solid rgba(255, 255, 255, 0.06);
+		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+	}
+
+	.home-page .home-kicker {
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+		color: var(--bh-orange, #ff6b2c);
+		margin: 0 0 0.5rem;
+	}
+
+	.home-page .home-h2 {
+		font-family: 'Bebas Neue', sans-serif;
+		font-size: clamp(1.85rem, 4.5vw, 2.75rem);
+		letter-spacing: 0.04em;
+		line-height: 1.1;
+		color: #fff;
+		margin: 0 0 0.75rem;
+		font-weight: 400;
+	}
+
+	.home-page .home-lead {
+		margin: 0;
+		color: var(--bh-muted, #9aa6b8);
+		font-size: 1.05rem;
+		line-height: 1.65;
+		max-width: 52ch;
+	}
+
+	.home-page .product-split {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 2rem;
+		align-items: start;
+	}
+
+	@media (min-width: 880px) {
+		.home-page .product-split {
+			grid-template-columns: 1.2fr 0.85fr;
+			align-items: center;
+			gap: 3rem;
+		}
+	}
+
+	.home-page .product-cta {
+		padding: 1.25rem 1.35rem;
+		border-radius: 16px;
+		background: rgba(0, 0, 0, 0.35);
+		border: 1px solid rgba(139, 214, 110, 0.2);
+		text-align: center;
+	}
+
+	.home-page .product-from-label {
+		display: block;
+		font-size: 0.95rem;
+		color: var(--bh-muted, #9aa6b8);
+		margin-bottom: 1rem;
+	}
+
+	.home-page .product-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.65rem;
+		justify-content: center;
+	}
+
+	.home-page .btn-lg {
+		padding: 0.75rem 1.5rem;
+		font-size: 1rem;
+	}
+
+	.home-page .home-specs {
+		list-style: none;
+		margin: 2rem 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+		gap: 0.65rem 1.25rem;
+	}
+
+	.home-page .home-specs li {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
+		font-size: 0.92rem;
+		color: #c5cdd8;
+		line-height: 1.45;
+	}
+
+	.home-page .home-spec-check {
+		flex-shrink: 0;
+		width: 1.25rem;
+		height: 1.25rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: 6px;
+		background: rgba(139, 214, 110, 0.15);
 		color: var(--bh-green, #8bd66e);
+		font-size: 0.75rem;
+		font-weight: 800;
+		margin-top: 0.1rem;
+	}
+
+	/* Why choose — 3x2 grid */
+	.home-page .home-section {
+		padding: 3rem var(--home-gutter) 1rem;
+		max-width: var(--home-max);
+		margin: 0 auto;
+		box-sizing: border-box;
+	}
+
+	.home-page .home-section-title {
+		font-family: 'Bebas Neue', sans-serif;
+		font-size: clamp(2rem, 4vw, 2.65rem);
+		letter-spacing: 0.06em;
+		text-align: center;
+		color: #fff;
+		margin: 0 0 0.5rem;
+		font-weight: 400;
+	}
+
+	.home-page .home-section-sub {
+		text-align: center;
+		color: var(--bh-muted, #9aa6b8);
+		font-size: 1.05rem;
+		max-width: 42rem;
+		margin: 0 auto 2rem;
+		line-height: 1.55;
+	}
+
+	.home-page .why-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+		gap: 1.1rem;
+	}
+
+	.home-page .why-card {
+		padding: 1.35rem 1.25rem;
+		border-radius: 14px;
+		background: var(--bh-card, rgba(255, 255, 255, 0.04));
+		border: 1px solid var(--bh-border, rgba(255, 255, 255, 0.08));
+		transition: border-color 0.15s ease, box-shadow 0.15s ease;
+	}
+
+	.home-page .why-card:hover {
+		border-color: rgba(139, 214, 110, 0.25);
+		box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+	}
+
+	.home-page .why-icon {
+		font-size: 1.75rem;
+		line-height: 1;
+		margin-bottom: 0.5rem;
+	}
+
+	.home-page .why-title {
+		margin: 0 0 0.45rem;
+		font-size: 1.08rem;
+		color: #fff;
+		font-weight: 700;
+	}
+
+	.home-page .why-text {
+		margin: 0;
+		font-size: 0.92rem;
+		color: var(--bh-muted, #9aa6b8);
+		line-height: 1.55;
+	}
+
+	/* Stats strip */
+	.home-page .home-band--stats {
+		margin-top: 2.5rem;
+		padding: 2.25rem var(--home-gutter);
+		background: linear-gradient(90deg, rgba(139, 214, 110, 0.07) 0%, rgba(255, 107, 44, 0.06) 100%);
+		border-top: 1px solid rgba(255, 255, 255, 0.06);
+		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+	}
+
+	.home-page .stats-row {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: 1.5rem;
+		text-align: center;
+	}
+
+	@media (min-width: 700px) {
+		.home-page .stats-row {
+			grid-template-columns: repeat(4, 1fr);
+		}
+	}
+
+	.home-page .stat-value {
+		font-family: 'Bebas Neue', sans-serif;
+		font-size: clamp(2rem, 5vw, 2.75rem);
+		letter-spacing: 0.04em;
+		color: var(--bh-green, #8bd66e);
+		margin: 0;
+		line-height: 1;
+	}
+
+	.home-page .stat-label {
+		margin: 0.4rem 0 0;
+		font-size: 0.82rem;
+		color: var(--bh-muted, #9aa6b8);
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+		font-weight: 600;
+	}
+
+	/* Personas */
+	.home-page .persona-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+		gap: 1rem;
+	}
+
+	.home-page .persona-card {
+		padding: 1.35rem;
+		border-radius: 14px;
+		background: rgba(255, 255, 255, 0.03);
+		border: 1px solid rgba(255, 255, 255, 0.08);
+	}
+
+	.home-page .persona-title {
+		margin: 0 0 0.5rem;
+		font-size: 1.1rem;
+		color: #fff;
+		font-weight: 700;
+	}
+
+	.home-page .persona-text {
+		margin: 0;
+		font-size: 0.92rem;
+		color: var(--bh-muted, #9aa6b8);
+		line-height: 1.55;
+	}
+
+	/* Bottom CTA */
+	.home-page .home-cta-band {
+		width: 100vw;
+		max-width: 100vw;
+		position: relative;
+		left: 50%;
+		transform: translateX(-50%);
+		margin-top: 3rem;
+		margin-bottom: 0;
+		padding: 3rem var(--home-gutter) 3.5rem;
+		box-sizing: border-box;
+		background:
+			radial-gradient(ellipse 90% 80% at 50% 100%, rgba(255, 107, 44, 0.18), transparent 55%),
+			linear-gradient(180deg, rgba(18, 23, 31, 0.5) 0%, rgba(12, 15, 20, 0.95) 100%);
+		border-top: 1px solid rgba(139, 214, 110, 0.15);
+		text-align: center;
+	}
+
+	.home-page .home-cta-inner {
+		max-width: 36rem;
+	}
+
+	.home-page .home-cta-title {
+		font-family: 'Bebas Neue', sans-serif;
+		font-size: clamp(2rem, 4.5vw, 2.85rem);
+		letter-spacing: 0.05em;
+		color: #fff;
+		margin: 0 0 0.65rem;
+		font-weight: 400;
+		line-height: 1.1;
+	}
+
+	.home-page .home-cta-lead {
+		margin: 0 0 1.5rem;
+		color: var(--bh-muted, #9aa6b8);
+		font-size: 1.08rem;
+		line-height: 1.55;
+	}
+
+	.home-page .home-cta-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		justify-content: center;
 	}
 </style>

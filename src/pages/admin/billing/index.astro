@@ -1,0 +1,134 @@
+---
+import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getDb } from '../../../db';
+import {
+	gameServer,
+	subscription,
+	user as userTable,
+} from '../../../db/schema';
+
+export const prerender = false;
+
+const params = Astro.url.searchParams;
+const q = (params.get('q') ?? '').trim();
+const status = params.get('status') ?? '';
+
+const filters: SQL[] = [];
+if (q) {
+	const like = `%${q}%`;
+	const search = or(
+		ilike(subscription.stripeSubscriptionId, like),
+		ilike(userTable.email, like),
+	);
+	if (search) filters.push(search);
+}
+if (status) filters.push(eq(subscription.status, status));
+const whereClause = filters.length ? and(...filters) : undefined;
+
+const db = getDb();
+
+const rows = await db
+	.select({
+		id: subscription.id,
+		stripeSubscriptionId: subscription.stripeSubscriptionId,
+		status: subscription.status,
+		priceId: subscription.priceId,
+		currentPeriodEnd: subscription.currentPeriodEnd,
+		createdAt: subscription.createdAt,
+		userEmail: userTable.email,
+		userId: userTable.id,
+		serverCount: sql<number>`(SELECT COUNT(*)::int FROM ${gameServer} WHERE ${gameServer.subscriptionId} = ${subscription.id})`,
+	})
+	.from(subscription)
+	.innerJoin(userTable, eq(subscription.userId, userTable.id))
+	.where(whereClause)
+	.orderBy(desc(subscription.createdAt))
+	.limit(200);
+
+function tone(s: string) {
+	if (s === 'active' || s === 'trialing') return 'ok';
+	if (s === 'past_due' || s === 'unpaid' || s === 'incomplete') return 'warn';
+	return 'bad';
+}
+---
+
+<AdminLayout
+	title="Billing — Ferrix admin"
+	active="billing"
+	eyebrow="Admin"
+	heading="Billing"
+	lead="Every paid subscription tracked here. The payment provider remains the source of truth for charges and refunds."
+	breadcrumbs={[{ label: 'Admin', href: '/admin' }, { label: 'Billing' }]}
+>
+	<div class="panel">
+		<form class="filter-bar" method="get" action="/admin/billing">
+			<input
+				type="search"
+				name="q"
+				placeholder="Search by subscription id or client email…"
+				value={q}
+				aria-label="Search subscriptions"
+			/>
+			<label for="status-filter">Status</label>
+			<select id="status-filter" name="status">
+				<option value="">All</option>
+				<option value="active" selected={status === 'active'}>Active</option>
+				<option value="trialing" selected={status === 'trialing'}>Trialing</option>
+				<option value="past_due" selected={status === 'past_due'}>Past due</option>
+				<option value="canceled" selected={status === 'canceled'}>Canceled</option>
+				<option value="unpaid" selected={status === 'unpaid'}>Unpaid</option>
+				<option value="incomplete" selected={status === 'incomplete'}>Incomplete</option>
+			</select>
+			<button type="submit">Apply</button>
+			{(q || status) ? <a class="filter-bar-result" href="/admin/billing">Clear</a> : null}
+			<span class="filter-bar-result" style="margin-left: auto;">{rows.length} result{rows.length === 1 ? '' : 's'}</span>
+		</form>
+		<div class="panel-body panel-body-flush">
+			{rows.length === 0 ? (
+				<p class="admin-table-empty">No subscriptions match those filters.</p>
+			) : (
+				<table class="admin-table">
+					<thead>
+						<tr>
+							<th>Subscription id</th>
+							<th>Client</th>
+							<th>Status</th>
+							<th>Price</th>
+							<th>Services</th>
+							<th>Renews</th>
+							<th>Created</th>
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((s) => (
+							<tr>
+								<td><code>{s.stripeSubscriptionId}</code></td>
+								<td><a href={`/admin/users/${s.userId}`}>{s.userEmail}</a></td>
+								<td><span class={`pill pill-${tone(s.status)}`}>{s.status}</span></td>
+								<td class="row-meta">{s.priceId ?? '—'}</td>
+								<td class="row-meta">{s.serverCount}</td>
+								<td class="row-meta">{s.currentPeriodEnd ? s.currentPeriodEnd.toISOString().slice(0, 10) : '—'}</td>
+								<td class="row-meta">{s.createdAt.toISOString().slice(0, 10)}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			)}
+		</div>
+		<div class="panel-footer">
+			Refunds and price changes are handled in your payment dashboard; this list updates when subscription events arrive.
+		</div>
+	</div>
+</AdminLayout>
+
+<style>
+	code {
+		font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+		background: rgba(0, 0, 0, 0.3);
+		padding: 0.1rem 0.45rem;
+		border-radius: 5px;
+		color: #d8e3c6;
+		font-size: 0.82rem;
+	}
+</style>

@@ -1,16 +1,23 @@
 import Stripe from 'stripe';
+import {
+	assertModeMatchesKey,
+	getStripeMode,
+	getStripeSecretKey,
+	type StripeMode,
+} from './stripe-mode';
 
-let stripe: Stripe | null = null;
+const clients = new Map<StripeMode, Stripe>();
 
 export function getStripe(): Stripe {
+	const mode = getStripeMode();
+	let stripe = clients.get(mode);
 	if (!stripe) {
-		const key = process.env.STRIPE_SECRET_KEY;
-		if (!key) {
-			throw new Error('STRIPE_SECRET_KEY is not set');
-		}
+		const key = getStripeSecretKey();
+		assertModeMatchesKey(key, mode);
 		stripe = new Stripe(key, {
 			apiVersion: '2026-03-25.dahlia',
 		});
+		clients.set(mode, stripe);
 	}
 	return stripe;
 }

@@ -1,0 +1,393 @@
+---
+import SiteLayout from './SiteLayout.astro';
+import AdminSidebar from '../components/AdminSidebar.astro';
+
+interface Props {
+	title: string;
+	description?: string;
+	active?: 'dashboard' | 'clients' | 'services' | 'billing' | 'stripe' | 'audit';
+	/** Optional breadcrumb trail; last item rendered as current page. */
+	breadcrumbs?: Array<{ label: string; href?: string }>;
+	/** Eyebrow text above the page title. */
+	eyebrow?: string;
+	/** Main page title — plain string; use accent via `accent` below. */
+	heading: string;
+	/** Optional highlighted accent word shown inside the heading. */
+	accent?: string;
+	/** Subtitle / lead shown under the heading. */
+	lead?: string;
+}
+
+const { title, description, active, breadcrumbs, eyebrow, heading, accent, lead } =
+	Astro.props;
+---
+
+<SiteLayout {title} {description}>
+	<div class="admin-shell" data-admin-shell>
+		<AdminSidebar active={active} />
+		<section class="admin-body">
+			{breadcrumbs && breadcrumbs.length > 0 ? (
+				<nav class="admin-crumbs" aria-label="Breadcrumb">
+					<ol>
+						{breadcrumbs.map((crumb, i) => {
+							const last = i === breadcrumbs.length - 1;
+							return (
+								<li>
+									{crumb.href && !last ? (
+										<a href={crumb.href}>{crumb.label}</a>
+									) : (
+										<span aria-current={last ? 'page' : undefined}>{crumb.label}</span>
+									)}
+									{!last ? <span class="admin-crumbs-sep" aria-hidden="true">/</span> : null}
+								</li>
+							);
+						})}
+					</ol>
+				</nav>
+			) : null}
+
+			<header class="admin-head">
+				{eyebrow ? <p class="hero-eyebrow" style="margin-bottom: 0.4rem;">{eyebrow}</p> : null}
+				<h1 class="admin-title">
+					{heading}
+					{accent ? <span class="accent"> {accent}</span> : null}
+				</h1>
+				{lead ? <p class="admin-lead muted">{lead}</p> : null}
+				<div class="admin-head-actions">
+					<slot name="actions" />
+				</div>
+			</header>
+
+			<slot />
+		</section>
+	</div>
+</SiteLayout>
+
+<style is:global>
+	/* Admin pages need more horizontal room than the 1100px marketing cap.
+	   Break out of SiteLayout's .main max-width when an admin shell is present. */
+	body:has([data-admin-shell]) .main {
+		max-width: 1400px;
+		padding-left: 1.5rem;
+		padding-right: 1.5rem;
+	}
+	.admin-shell {
+		display: grid;
+		grid-template-columns: 220px minmax(0, 1fr);
+		gap: 1.5rem;
+		padding-top: 1.5rem;
+		align-items: start;
+	}
+	@media (max-width: 960px) {
+		.admin-shell {
+			grid-template-columns: 1fr;
+			gap: 1rem;
+		}
+	}
+	.admin-body {
+		min-width: 0;
+	}
+	/* The first child of .admin-body is a <p>/<div>/<nav> which would otherwise
+	   inherit the UA top margin and misalign with the sidebar card top. */
+	.admin-body > :first-child {
+		margin-top: 0;
+	}
+	.admin-head > :first-child {
+		margin-top: 0;
+	}
+	.admin-crumbs {
+		margin-bottom: 0.75rem;
+		font-size: 0.82rem;
+		color: var(--bh-muted, #9aa6b8);
+	}
+	.admin-crumbs ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.admin-crumbs a {
+		color: var(--bh-muted, #9aa6b8);
+		text-decoration: none;
+	}
+	.admin-crumbs a:hover {
+		color: #fff;
+	}
+	.admin-crumbs-sep {
+		color: rgba(255, 255, 255, 0.2);
+		margin-left: 0.4rem;
+	}
+	.admin-head {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		margin-bottom: 1.25rem;
+	}
+	.admin-title {
+		margin: 0;
+		font-family: 'Bebas Neue', sans-serif;
+		font-size: clamp(1.8rem, 4vw, 2.3rem);
+		letter-spacing: 0.04em;
+		color: #fff;
+	}
+	.admin-title .accent {
+		color: var(--bh-green, #8bd66e);
+	}
+	.admin-lead {
+		margin: 0.1rem 0 0;
+	}
+	.admin-head-actions {
+		margin-top: 0.55rem;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.admin-head-actions:empty {
+		display: none;
+	}
+
+	/* KPI grid used by dashboard */
+	.kpi-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+		gap: 0.85rem;
+		margin-bottom: 1.5rem;
+	}
+	.kpi {
+		padding: 1rem 1.1rem;
+		border-radius: 12px;
+		background: var(--bh-card, rgba(255, 255, 255, 0.04));
+		border: 1px solid var(--bh-border, rgba(255, 255, 255, 0.08));
+	}
+	.kpi-label {
+		margin: 0;
+		font-size: 0.75rem;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.1em;
+		color: var(--bh-muted, #9aa6b8);
+	}
+	.kpi-value {
+		margin: 0.35rem 0 0;
+		font-family: 'Bebas Neue', sans-serif;
+		font-size: 2rem;
+		color: #fff;
+	}
+	.kpi-foot {
+		margin: 0.2rem 0 0;
+		font-size: 0.8rem;
+		color: var(--bh-muted, #9aa6b8);
+	}
+
+	/* Panels (sectioned card containers inside admin pages) */
+	.panel {
+		background: var(--bh-card, rgba(255, 255, 255, 0.04));
+		border: 1px solid var(--bh-border, rgba(255, 255, 255, 0.08));
+		border-radius: 14px;
+		overflow: hidden;
+		margin-bottom: 1.25rem;
+	}
+	.panel-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.85rem 1.1rem;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+	}
+	.panel-title {
+		margin: 0;
+		font-size: 0.95rem;
+		font-weight: 600;
+		color: #e8edf5;
+		letter-spacing: 0.02em;
+	}
+	.panel-body {
+		padding: 1rem 1.1rem;
+	}
+	.panel-body.panel-body-flush {
+		padding: 0;
+	}
+	.panel-footer {
+		padding: 0.7rem 1.1rem;
+		border-top: 1px solid rgba(255, 255, 255, 0.06);
+		font-size: 0.85rem;
+		color: var(--bh-muted, #9aa6b8);
+	}
+
+	/* Pills (status chips) */
+	.pill {
+		display: inline-block;
+		padding: 0.15rem 0.6rem;
+		border-radius: 999px;
+		font-size: 0.75rem;
+		font-weight: 600;
+		text-transform: capitalize;
+		background: rgba(255, 255, 255, 0.08);
+		color: #d3d9e3;
+		border: 1px solid rgba(255, 255, 255, 0.1);
+	}
+	.pill-ok {
+		background: rgba(139, 214, 110, 0.14);
+		color: #b6e69f;
+		border-color: rgba(139, 214, 110, 0.35);
+	}
+	.pill-warn {
+		background: rgba(255, 180, 60, 0.14);
+		color: #f4c77c;
+		border-color: rgba(255, 180, 60, 0.35);
+	}
+	.pill-bad {
+		background: rgba(255, 107, 44, 0.14);
+		color: #ffb58c;
+		border-color: rgba(255, 107, 44, 0.35);
+	}
+	.pill-muted {
+		background: rgba(255, 255, 255, 0.06);
+		color: var(--bh-muted, #9aa6b8);
+		border-color: rgba(255, 255, 255, 0.08);
+	}
+
+	/* Filter bar (search + selects above lists) */
+	.filter-bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		align-items: center;
+		padding: 0.75rem 1.1rem;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+	}
+	.filter-bar input,
+	.filter-bar select {
+		background: rgba(0, 0, 0, 0.3);
+		color: #fff;
+		border: 1px solid rgba(255, 255, 255, 0.08);
+		border-radius: 8px;
+		padding: 0.4rem 0.65rem;
+		font-size: 0.88rem;
+		font-family: inherit;
+		margin: 0;
+	}
+	.filter-bar input {
+		flex: 1 1 220px;
+		max-width: none;
+	}
+	.filter-bar label {
+		font-size: 0.75rem;
+		margin: 0;
+		color: var(--bh-muted, #9aa6b8);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+	}
+	.filter-bar .filter-bar-result {
+		font-size: 0.82rem;
+		color: var(--bh-muted, #9aa6b8);
+	}
+	.filter-bar button {
+		background: transparent;
+		border: 1px solid rgba(255, 255, 255, 0.15);
+		color: #d3d9e3;
+		border-radius: 8px;
+		padding: 0.4rem 0.75rem;
+		cursor: pointer;
+		font-size: 0.85rem;
+		font-family: inherit;
+	}
+	.filter-bar button:hover {
+		border-color: var(--bh-green, #8bd66e);
+		color: #fff;
+	}
+
+	/* Admin table tweaks */
+	.panel-body-flush {
+		overflow-x: auto;
+	}
+	.admin-table {
+		width: 100%;
+		min-width: 560px;
+		border-collapse: collapse;
+		font-size: 0.9rem;
+	}
+	.admin-table th,
+	.admin-table td {
+		text-align: left;
+		padding: 0.7rem 1rem;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+	}
+	.admin-table th {
+		background: rgba(0, 0, 0, 0.2);
+		color: var(--bh-muted, #9aa6b8);
+		font-size: 0.72rem;
+		text-transform: uppercase;
+		letter-spacing: 0.1em;
+		font-weight: 600;
+	}
+	.admin-table tbody tr:hover {
+		background: rgba(255, 255, 255, 0.02);
+	}
+	.admin-table a {
+		color: #fff;
+		text-decoration: none;
+		font-weight: 500;
+	}
+	.admin-table a:hover {
+		color: var(--bh-green, #8bd66e);
+		text-decoration: underline;
+	}
+	.admin-table .row-meta {
+		color: var(--bh-muted, #9aa6b8);
+		font-size: 0.8rem;
+	}
+	.admin-table-empty {
+		padding: 2.5rem 1rem;
+		text-align: center;
+		color: var(--bh-muted, #9aa6b8);
+	}
+
+	/* Button variants used across admin */
+	.btn-sm {
+		padding: 0.35rem 0.7rem;
+		font-size: 0.82rem;
+		border-radius: 7px;
+	}
+	.btn-ghost {
+		background: transparent;
+		color: #d3d9e3;
+		border: 1px solid rgba(255, 255, 255, 0.15);
+		box-shadow: none;
+	}
+	.btn-ghost:hover {
+		border-color: var(--bh-green, #8bd66e);
+		color: #fff;
+	}
+	.btn-danger {
+		background: linear-gradient(180deg, #e0524a 0%, #b8392f 100%);
+		box-shadow: 0 4px 16px rgba(224, 82, 74, 0.3);
+	}
+
+	.kv {
+		display: grid;
+		grid-template-columns: minmax(120px, 180px) 1fr;
+		gap: 0.55rem 1rem;
+		font-size: 0.9rem;
+	}
+	.kv dt {
+		color: var(--bh-muted, #9aa6b8);
+		font-size: 0.78rem;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+	}
+	.kv dd {
+		margin: 0;
+		color: #e8edf5;
+	}
+	.kv dd code {
+		font-size: 0.85rem;
+		background: rgba(0, 0, 0, 0.3);
+		padding: 0.1rem 0.4rem;
+		border-radius: 5px;
+		color: #d8e3c6;
+	}
+</style>

@@ -1,0 +1,17 @@
+---
+description: Astro SSR — scoped CSS with slots and layout
+globs: "**/*.astro"
+alwaysApply: false
+---
+
+# Astro styling and slots
+
+## Scoped CSS and child components
+
+Styles in default `<style>` (scoped) may **not apply** to markup passed into a **child component’s `<slot />`** (e.g. hero content inside `HeroMesh`). Slotted nodes may not receive the parent’s scoped `data-astro-*` attributes.
+
+**Fix:** use `<style is:global>` and namespace under one wrapper (e.g. `.home-page .hero--mega`, `.home-page .home-band`).
+
+## Layout tokens
+
+`SiteLayout.astro` uses global styles for `.btn`, `.page-title`, and `:root` CSS variables. Prefer reusing those before adding duplicate rules.

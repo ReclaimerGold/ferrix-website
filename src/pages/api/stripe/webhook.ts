@@ -5,6 +5,7 @@ import type Stripe from 'stripe';
 import { getDb } from '../../../db';
 import { gameServer, stripeEvent, subscription } from '../../../db/schema';
 import { writeAudit } from '../../../lib/audit';
+import { getStripeWebhookSecret } from '../../../lib/stripe-mode';
 import { getStripe } from '../../../lib/stripe-server';
 import { provisionGameServerRow } from '../../../services/provision';
 import { suspendServer, unsuspendServer } from '../../../lib/pterodactyl';
@@ -117,7 +118,7 @@ async function syncServersToSubscriptionStatus(
 }
 
 export const POST: APIRoute = async ({ request }) => {
-	const secret = process.env.STRIPE_WEBHOOK_SECRET;
+	const secret = getStripeWebhookSecret();
 	if (!secret) {
 		return new Response('Webhook secret not configured', { status: 503 });
 	}

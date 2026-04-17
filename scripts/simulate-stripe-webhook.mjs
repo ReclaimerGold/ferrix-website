@@ -16,6 +16,9 @@
  *
  * NEVER enable or expose this in production. It bypasses Stripe signature verification
  * and creates real rows in your DB.
+ *
+ * For real Stripe integration testing, use STRIPE_MODE=test, test Price IDs, and
+ * Stripe test cards (see README "Testing the Stripe gateway") instead of this script.
  */
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';

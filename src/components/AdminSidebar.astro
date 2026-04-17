@@ -1,0 +1,141 @@
+---
+interface Props {
+	active?: 'dashboard' | 'clients' | 'services' | 'billing' | 'stripe' | 'audit';
+}
+const { active } = Astro.props;
+
+const items = [
+	{ key: 'dashboard', label: 'Dashboard', href: '/admin', icon: '▦' },
+	{ key: 'clients', label: 'Clients', href: '/admin/users', icon: '👥' },
+	{ key: 'services', label: 'Services', href: '/admin/services', icon: '⚙' },
+	{ key: 'billing', label: 'Billing', href: '/admin/billing', icon: '💳' },
+	{ key: 'stripe', label: 'Payments', href: '/admin/billing/stripe', icon: '🔗' },
+	{ key: 'audit', label: 'Audit log', href: '/admin/audit', icon: '📝' },
+] as const;
+---
+
+<aside class="admin-aside" aria-label="Admin navigation">
+	<div class="admin-aside-brand">
+		<span class="admin-aside-dot" aria-hidden="true"></span>
+		<span>Admin</span>
+	</div>
+	<nav>
+		<ul>
+			{items.map((item) => (
+				<li>
+					<a
+						href={item.href}
+						class={`admin-nav-item${active === item.key ? ' is-active' : ''}`}
+						aria-current={active === item.key ? 'page' : undefined}
+					>
+						<span class="admin-nav-icon" aria-hidden="true">{item.icon}</span>
+						<span>{item.label}</span>
+					</a>
+				</li>
+			))}
+		</ul>
+	</nav>
+	<div class="admin-aside-footer">
+		<a class="admin-nav-item admin-nav-muted" href="/dashboard">
+			<span class="admin-nav-icon" aria-hidden="true">↩</span>
+			<span>Customer view</span>
+		</a>
+	</div>
+</aside>
+
+<style>
+	.admin-aside {
+		position: sticky;
+		top: 1.5rem;
+		align-self: start;
+		box-sizing: border-box;
+		width: 100%;
+		padding: 0.9rem 0.75rem;
+		border-radius: 14px;
+		background: rgba(255, 255, 255, 0.03);
+		border: 1px solid rgba(255, 255, 255, 0.08);
+		display: flex;
+		flex-direction: column;
+		gap: 0.55rem;
+	}
+	.admin-aside-brand {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0 0.5rem 0.7rem;
+		margin: 0;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+		font-family: 'Bebas Neue', sans-serif;
+		font-size: 1.1rem;
+		letter-spacing: 0.08em;
+		color: #fff;
+	}
+	.admin-aside-dot {
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 999px;
+		background: var(--bh-green, #8bd66e);
+		box-shadow: 0 0 10px rgba(139, 214, 110, 0.6);
+	}
+	.admin-aside nav {
+		flex: 1;
+	}
+	.admin-aside ul,
+	.admin-aside ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+	}
+	.admin-aside li {
+		list-style: none;
+	}
+	.admin-nav-item {
+		display: flex;
+		align-items: center;
+		gap: 0.65rem;
+		padding: 0.55rem 0.7rem;
+		border-radius: 8px;
+		color: #c8d1dd;
+		text-decoration: none;
+		font-size: 0.92rem;
+		font-weight: 500;
+		transition: background 0.12s ease, color 0.12s ease;
+	}
+	.admin-nav-item:hover {
+		background: rgba(255, 255, 255, 0.05);
+		color: #fff;
+	}
+	.admin-nav-item.is-active {
+		background: rgba(139, 214, 110, 0.12);
+		color: #b6e69f;
+		font-weight: 600;
+	}
+	.admin-nav-icon {
+		width: 1.1rem;
+		text-align: center;
+		font-size: 0.95rem;
+		color: inherit;
+		opacity: 0.85;
+	}
+	.admin-nav-muted {
+		color: var(--bh-muted, #9aa6b8);
+		font-size: 0.85rem;
+	}
+	.admin-aside-footer {
+		padding-top: 0.6rem;
+		border-top: 1px solid rgba(255, 255, 255, 0.08);
+	}
+	@media (max-width: 860px) {
+		.admin-aside {
+			position: static;
+			width: 100%;
+		}
+		.admin-aside ul {
+			flex-direction: row;
+			flex-wrap: wrap;
+		}
+	}
+</style>

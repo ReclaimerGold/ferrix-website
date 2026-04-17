@@ -118,6 +118,15 @@ export async function unsuspendServer(serverId: number): Promise<void> {
 	await request('POST', `/servers/${serverId}/unsuspend`);
 }
 
+/** Destructive: removes the server from the panel entirely. */
+export async function deleteServer(
+	serverId: number,
+	opts: { force?: boolean } = {},
+): Promise<void> {
+	const suffix = opts.force ? '/force' : '';
+	await request('DELETE', `/servers/${serverId}${suffix}`);
+}
+
 export type CreateServerInput = {
 	name: string;
 	user: number;

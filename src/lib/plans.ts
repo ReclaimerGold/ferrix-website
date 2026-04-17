@@ -1,7 +1,9 @@
 /**
  * Hosting plan catalog. Plans are defined in code; Stripe Price IDs come from env
- * so the same image can be deployed against test vs live Stripe accounts.
+ * (STRIPE_TEST_PRICE_ID_* or STRIPE_LIVE_PRICE_ID_* depending on STRIPE_MODE).
  */
+
+import { getStripeMode } from './stripe-mode';
 
 export type HostingPlan = {
 	slug: string;
@@ -11,7 +13,6 @@ export type HostingPlan = {
 	memoryMb: number;
 	diskMb: number;
 	cpus: number;
-	priceIdEnv: string;
 	highlight?: boolean;
 	features: string[];
 };
@@ -25,7 +26,6 @@ const CATALOG: HostingPlan[] = [
 		memoryMb: 4096,
 		diskMb: 20480,
 		cpus: 200,
-		priceIdEnv: 'STRIPE_PRICE_ID_STARTER',
 		features: ['4 GB RAM', '20 GB SSD', 'Up to ~10 players', 'Unmetered bandwidth'],
 	},
 	{
@@ -36,7 +36,6 @@ const CATALOG: HostingPlan[] = [
 		memoryMb: 8192,
 		diskMb: 51200,
 		cpus: 300,
-		priceIdEnv: 'STRIPE_PRICE_ID_PRO',
 		highlight: true,
 		features: ['8 GB RAM', '50 GB SSD', 'Up to ~25 players', 'Priority support'],
 	},
@@ -48,7 +47,6 @@ const CATALOG: HostingPlan[] = [
 		memoryMb: 16384,
 		diskMb: 102400,
 		cpus: 400,
-		priceIdEnv: 'STRIPE_PRICE_ID_ELITE',
 		features: ['16 GB RAM', '100 GB SSD', '25+ players', 'Priority support'],
 	},
 ];
@@ -63,17 +61,13 @@ export function getPlanBySlug(slug: string): HostingPlan | null {
 }
 
 /**
- * Resolves the Stripe Price ID for a plan. Prefers the plan-specific env var
- * (e.g. `STRIPE_PRICE_ID_PRO`) and falls back to the legacy single-plan
- * `STRIPE_PRICE_ID` only for `starter`.
+ * Resolves the Stripe Price ID for the active mode (STRIPE_MODE).
  */
 export function getPriceIdForPlan(plan: HostingPlan): string | null {
-	const specific = process.env[plan.priceIdEnv];
-	if (specific) return specific;
-	if (plan.slug === 'starter' && process.env.STRIPE_PRICE_ID) {
-		return process.env.STRIPE_PRICE_ID;
-	}
-	return null;
+	const mode = getStripeMode();
+	const envName = `STRIPE_${mode.toUpperCase()}_PRICE_ID_${plan.slug.toUpperCase()}`;
+	const v = process.env[envName];
+	return v?.trim() || null;
 }
 
 /** Backwards-compatible helper used by existing provisioning code paths. */

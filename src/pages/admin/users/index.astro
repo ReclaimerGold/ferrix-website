@@ -1,0 +1,100 @@
+---
+import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getDb } from '../../../db';
+import { gameServer, user as userTable } from '../../../db/schema';
+
+export const prerender = false;
+
+const params = Astro.url.searchParams;
+const q = (params.get('q') ?? '').trim();
+const role = params.get('role') ?? '';
+
+const filters: SQL[] = [];
+if (q) {
+	const like = `%${q}%`;
+	const search = or(ilike(userTable.email, like), ilike(userTable.name, like));
+	if (search) filters.push(search);
+}
+if (role === 'admin' || role === 'customer') {
+	filters.push(eq(userTable.role, role));
+}
+
+const whereClause = filters.length ? and(...filters) : undefined;
+
+const db = getDb();
+
+const rows = await db
+	.select({
+		id: userTable.id,
+		email: userTable.email,
+		name: userTable.name,
+		role: userTable.role,
+		createdAt: userTable.createdAt,
+		serverCount: sql<number>`(SELECT COUNT(*)::int FROM ${gameServer} WHERE ${gameServer.userId} = ${userTable.id})`,
+	})
+	.from(userTable)
+	.where(whereClause)
+	.orderBy(desc(userTable.createdAt))
+	.limit(200);
+---
+
+<AdminLayout
+	title="Clients — Ferrix admin"
+	active="clients"
+	eyebrow="Admin"
+	heading="Clients"
+	lead="Every account in the system. Click a row to open a client profile."
+	breadcrumbs={[{ label: 'Admin', href: '/admin' }, { label: 'Clients' }]}
+>
+	<div class="panel">
+		<form class="filter-bar" method="get" action="/admin/users">
+			<input
+				type="search"
+				name="q"
+				placeholder="Search by email or name…"
+				value={q}
+				aria-label="Search clients"
+			/>
+			<label for="role-filter">Role</label>
+			<select id="role-filter" name="role">
+				<option value="">All</option>
+				<option value="admin" selected={role === 'admin'}>Admin</option>
+				<option value="customer" selected={role === 'customer'}>Customer</option>
+			</select>
+			<button type="submit">Apply</button>
+			{(q || role) ? <a class="filter-bar-result" href="/admin/users">Clear</a> : null}
+			<span class="filter-bar-result" style="margin-left: auto;">{rows.length} result{rows.length === 1 ? '' : 's'}</span>
+		</form>
+		<div class="panel-body panel-body-flush">
+			{rows.length === 0 ? (
+				<p class="admin-table-empty">No clients match those filters.</p>
+			) : (
+				<table class="admin-table">
+					<thead>
+						<tr>
+							<th>Email</th>
+							<th>Name</th>
+							<th>Role</th>
+							<th>Services</th>
+							<th>Signed up</th>
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((u) => (
+							<tr>
+								<td><a href={`/admin/users/${u.id}`}>{u.email}</a></td>
+								<td class="row-meta">{u.name}</td>
+								<td>
+									<span class={`pill ${u.role === 'admin' ? 'pill-ok' : 'pill-muted'}`}>{u.role}</span>
+								</td>
+								<td class="row-meta">{u.serverCount}</td>
+								<td class="row-meta">{u.createdAt.toISOString().slice(0, 10)}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			)}
+		</div>
+	</div>
+</AdminLayout>

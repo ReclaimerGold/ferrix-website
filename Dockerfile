@@ -14,12 +14,17 @@ ARG BETTER_AUTH_SECRET=01234567890123456789012345678901
 ENV BETTER_AUTH_SECRET=$BETTER_AUTH_SECRET
 ARG BETTER_AUTH_URL=http://localhost:4321
 ENV BETTER_AUTH_URL=$BETTER_AUTH_URL
+# `astro build` evaluates pages; billing mode must be valid if any code path reads Stripe config.
+ARG STRIPE_MODE=test
+ENV STRIPE_MODE=$STRIPE_MODE
+ARG STRIPE_TEST_SECRET_KEY=sk_test_build00000000000000000000000000000000000000000000000000
+ENV STRIPE_TEST_SECRET_KEY=$STRIPE_TEST_SECRET_KEY
 COPY . .
 RUN npm run build
 
-FROM base AS prod-deps
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+# Prune devDependencies from the same tree as `deps` (avoids `npm ci --omit=dev` + drizzle-kit/esbuild install bugs).
+FROM deps AS pruned
+RUN npm prune --omit=dev
 
 FROM base AS runner
 ENV NODE_ENV=production
@@ -28,7 +33,7 @@ ENV PORT=4321
 RUN apk add --no-cache curl \
 	&& addgroup --system --gid 1001 nodejs \
 	&& adduser --system --uid 1001 astro
-COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=pruned /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/package.json ./
 COPY --from=build /app/package-lock.json ./

@@ -41,7 +41,7 @@ export const POST: APIRoute = async ({ request }) => {
 		const message =
 			e instanceof PterodactylError
 				? e.message
-				: 'Could not reach Pterodactyl panel. Check PTERODACTYL_PANEL_URL and PTERODACTYL_APPLICATION_KEY.';
+				: 'Could not reach the game panel. Check panel URL and API key in the environment.';
 		await writeAudit(session.user.id, 'admin.game_server.suspend.failed', {
 			gameServerId: parsed.gameServerId,
 			error: message,

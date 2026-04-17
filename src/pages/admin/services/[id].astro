@@ -1,0 +1,300 @@
+---
+import { desc, eq } from 'drizzle-orm';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getDb } from '../../../db';
+import {
+	auditLog,
+	gameServer,
+	subscription,
+	user as userTable,
+} from '../../../db/schema';
+
+export const prerender = false;
+
+const id = Astro.params.id;
+if (!id) {
+	return new Response('Not found', { status: 404 });
+}
+
+const db = getDb();
+
+const [row] = await db
+	.select({
+		gs: gameServer,
+		u: {
+			id: userTable.id,
+			email: userTable.email,
+			name: userTable.name,
+			role: userTable.role,
+		},
+		sub: subscription,
+	})
+	.from(gameServer)
+	.innerJoin(userTable, eq(gameServer.userId, userTable.id))
+	.leftJoin(subscription, eq(gameServer.subscriptionId, subscription.id))
+	.where(eq(gameServer.id, id))
+	.limit(1);
+
+if (!row) {
+	return new Response('Service not found', { status: 404 });
+}
+
+const audit = await db
+	.select({
+		id: auditLog.id,
+		action: auditLog.action,
+		createdAt: auditLog.createdAt,
+		actorUserId: auditLog.actorUserId,
+		details: auditLog.details,
+	})
+	.from(auditLog)
+	.orderBy(desc(auditLog.createdAt))
+	.limit(100);
+
+const relevantAudit = audit.filter((a) => {
+	if (!a.details) return false;
+	const detailsStr = JSON.stringify(a.details);
+	return detailsStr.includes(id);
+});
+
+function statusTone(s: string) {
+	if (s === 'active') return 'ok';
+	if (s === 'pending') return 'warn';
+	return 'bad';
+}
+
+const panelUrl = process.env.PUBLIC_PTERODACTYL_PANEL_URL ?? '';
+const isProvisioned = row.gs.pterodactylServerId != null;
+const isTerminated = row.gs.status === 'terminated';
+---
+
+<AdminLayout
+	title={`${row.gs.name} — Service — Ferrix admin`}
+	active="services"
+	eyebrow="Service"
+	heading={row.gs.name}
+	breadcrumbs={[
+		{ label: 'Admin', href: '/admin' },
+		{ label: 'Services', href: '/admin/services' },
+		{ label: row.gs.name },
+	]}
+>
+	<span slot="actions" class={`pill pill-${statusTone(row.gs.status)}`}>{row.gs.status}</span>
+
+	<div class="panel">
+		<div class="panel-header">
+			<h2 class="panel-title">Overview</h2>
+			{panelUrl && row.gs.pterodactylServerId ? (
+				<a class="btn btn-sm btn-ghost" href={`${panelUrl.replace(/\/$/, '')}/server/${row.gs.pterodactylServerId}`} target="_blank" rel="noreferrer">
+					Open in panel →
+				</a>
+			) : null}
+		</div>
+		<div class="panel-body">
+			<dl class="kv">
+				<dt>Service id</dt>
+				<dd><code>{row.gs.id}</code></dd>
+				<dt>Client</dt>
+				<dd>
+					<a href={`/admin/users/${row.u.id}`}>{row.u.email}</a>
+					{row.u.name ? <span class="row-meta"> — {row.u.name}</span> : null}
+				</dd>
+				<dt>Plan</dt>
+				<dd>{row.gs.planSlug}</dd>
+				<dt>Resources</dt>
+				<dd>{row.gs.memoryMb} MB RAM · {row.gs.diskMb} MB disk</dd>
+				<dt>Game panel server id</dt>
+				<dd>{row.gs.pterodactylServerId ?? <span class="row-meta">— (not provisioned)</span>}</dd>
+				<dt>Game panel user id</dt>
+				<dd>{row.gs.pterodactylUserId ?? <span class="row-meta">—</span>}</dd>
+				<dt>Docker image</dt>
+				<dd>{row.gs.dockerImage ? <code>{row.gs.dockerImage}</code> : <span class="row-meta">default</span>}</dd>
+				<dt>Egg / Nest</dt>
+				<dd class="row-meta">{row.gs.eggId ?? '—'} / {row.gs.nestId ?? '—'}</dd>
+				<dt>Created</dt>
+				<dd class="row-meta">{row.gs.createdAt.toISOString().replace('T', ' ').slice(0, 16)} UTC</dd>
+				<dt>Updated</dt>
+				<dd class="row-meta">{row.gs.updatedAt.toISOString().replace('T', ' ').slice(0, 16)} UTC</dd>
+			</dl>
+		</div>
+	</div>
+
+	<div class="panel">
+		<div class="panel-header">
+			<h2 class="panel-title">Actions</h2>
+		</div>
+		<div class="panel-body" id="service-actions" data-id={row.gs.id}>
+			<p class="row-meta" style="margin: 0 0 0.9rem;">
+				Suspend and similar actions need your game panel URL and API key set in the server environment.
+			</p>
+			<div class="action-row">
+				<button
+					type="button"
+					class="btn btn-sm"
+					data-action="suspend"
+					disabled={!isProvisioned || isTerminated || row.gs.status === 'suspended'}
+				>
+					Suspend
+				</button>
+				<button
+					type="button"
+					class="btn btn-sm btn-ghost"
+					data-action="unsuspend"
+					disabled={!isProvisioned || isTerminated || row.gs.status !== 'suspended'}
+				>
+					Unsuspend
+				</button>
+				<button
+					type="button"
+					class="btn btn-sm btn-danger"
+					data-action="terminate"
+					disabled={isTerminated}
+				>
+					Terminate
+				</button>
+			</div>
+			<p id="service-action-result" class="action-result" hidden></p>
+		</div>
+	</div>
+
+	<div class="panel">
+		<div class="panel-header">
+			<h2 class="panel-title">Billing</h2>
+		</div>
+		<div class="panel-body">
+			{row.sub ? (
+				<dl class="kv">
+					<dt>Subscription</dt>
+					<dd><code>{row.sub.stripeSubscriptionId}</code></dd>
+					<dt>Status</dt>
+					<dd><span class={`pill pill-${row.sub.status === 'active' ? 'ok' : 'bad'}`}>{row.sub.status}</span></dd>
+					<dt>Price id</dt>
+					<dd class="row-meta">{row.sub.priceId ?? '—'}</dd>
+					<dt>Renews</dt>
+					<dd class="row-meta">{row.sub.currentPeriodEnd ? row.sub.currentPeriodEnd.toISOString().slice(0, 10) : '—'}</dd>
+				</dl>
+			) : (
+				<p class="row-meta" style="margin: 0;">
+					No subscription attached. The server may still be waiting for payment to finish, or was created manually.
+				</p>
+			)}
+		</div>
+	</div>
+
+	<div class="panel">
+		<div class="panel-header">
+			<h2 class="panel-title">Related activity</h2>
+		</div>
+		<div class="panel-body panel-body-flush">
+			{relevantAudit.length === 0 ? (
+				<p class="admin-table-empty">No audit entries reference this service yet.</p>
+			) : (
+				<table class="admin-table">
+					<thead>
+						<tr>
+							<th>When</th>
+							<th>Action</th>
+							<th>Actor</th>
+							<th>Details</th>
+						</tr>
+					</thead>
+					<tbody>
+						{relevantAudit.map((a) => (
+							<tr>
+								<td class="row-meta">{a.createdAt.toISOString().replace('T', ' ').slice(0, 16)}</td>
+								<td><code>{a.action}</code></td>
+								<td class="row-meta">{a.actorUserId ? `${a.actorUserId.slice(0, 8)}…` : 'system'}</td>
+								<td class="row-meta">
+									<code style="font-size: 0.78rem;">
+										{a.details ? JSON.stringify(a.details).slice(0, 100) : '—'}
+										{a.details && JSON.stringify(a.details).length > 100 ? '…' : ''}
+									</code>
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			)}
+		</div>
+	</div>
+</AdminLayout>
+
+<script>
+	const container = document.getElementById('service-actions');
+	const result = document.getElementById('service-action-result');
+	if (!container || !result) throw new Error('missing container');
+	const id = container.dataset.id;
+
+	function setResult(message: string, kind: 'ok' | 'bad') {
+		if (!(result instanceof HTMLElement)) return;
+		result.textContent = message;
+		result.hidden = false;
+		result.classList.remove('action-result-ok', 'action-result-bad');
+		result.classList.add(kind === 'ok' ? 'action-result-ok' : 'action-result-bad');
+	}
+
+	container.querySelectorAll<HTMLButtonElement>('button[data-action]').forEach((btn) => {
+		btn.addEventListener('click', async () => {
+			const action = btn.dataset.action;
+			if (!action || !id) return;
+
+			if (action === 'terminate') {
+				const ok = window.confirm(
+					'Terminate this service? This deletes the server on the panel and cannot be undone.',
+				);
+				if (!ok) return;
+			}
+
+			container.querySelectorAll<HTMLButtonElement>('button[data-action]').forEach((b) => {
+				b.disabled = true;
+			});
+
+			try {
+				const res = await fetch(`/api/admin/game-server/${action}`, {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					credentials: 'include',
+					body: JSON.stringify({ gameServerId: id }),
+				});
+				const data = (await res.json().catch(() => ({}))) as { error?: string };
+				if (!res.ok) {
+					setResult(data.error ?? `Request failed (${res.status})`, 'bad');
+					return;
+				}
+				setResult(`${action} succeeded — reloading…`, 'ok');
+				setTimeout(() => location.reload(), 600);
+			} catch (caught) {
+				const msg = caught instanceof Error ? caught.message : 'Network error';
+				setResult(msg, 'bad');
+			} finally {
+				container.querySelectorAll<HTMLButtonElement>('button[data-action]').forEach((b) => {
+					b.disabled = false;
+				});
+			}
+		});
+	});
+</script>
+
+<style>
+	.action-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.action-result {
+		margin: 0.85rem 0 0;
+		padding: 0.6rem 0.85rem;
+		border-radius: 8px;
+		font-size: 0.88rem;
+	}
+	.action-result-ok {
+		background: rgba(139, 214, 110, 0.12);
+		color: #b6e69f;
+		border: 1px solid rgba(139, 214, 110, 0.3);
+	}
+	.action-result-bad {
+		background: rgba(255, 80, 80, 0.12);
+		color: #ffb4a8;
+		border: 1px solid rgba(255, 120, 100, 0.35);
+	}
+</style>

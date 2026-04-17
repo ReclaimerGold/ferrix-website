@@ -1,0 +1,239 @@
+---
+import { desc, eq } from 'drizzle-orm';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getDb } from '../../../db';
+import {
+	auditLog,
+	gameServer,
+	stripeCustomer,
+	subscription,
+	user as userTable,
+} from '../../../db/schema';
+
+export const prerender = false;
+
+const id = Astro.params.id;
+if (!id) {
+	return new Response('Not found', { status: 404 });
+}
+
+const db = getDb();
+
+const [target] = await db
+	.select()
+	.from(userTable)
+	.where(eq(userTable.id, id))
+	.limit(1);
+
+if (!target) {
+	return new Response('Client not found', { status: 404 });
+}
+
+const [stripeCust] = await db
+	.select()
+	.from(stripeCustomer)
+	.where(eq(stripeCustomer.userId, id))
+	.limit(1);
+
+const services = await db
+	.select({
+		id: gameServer.id,
+		name: gameServer.name,
+		status: gameServer.status,
+		planSlug: gameServer.planSlug,
+		memoryMb: gameServer.memoryMb,
+		diskMb: gameServer.diskMb,
+		pterodactylServerId: gameServer.pterodactylServerId,
+		subscriptionId: gameServer.subscriptionId,
+		createdAt: gameServer.createdAt,
+	})
+	.from(gameServer)
+	.where(eq(gameServer.userId, id))
+	.orderBy(desc(gameServer.createdAt));
+
+const subs = await db
+	.select({
+		id: subscription.id,
+		stripeSubscriptionId: subscription.stripeSubscriptionId,
+		status: subscription.status,
+		priceId: subscription.priceId,
+		currentPeriodEnd: subscription.currentPeriodEnd,
+		createdAt: subscription.createdAt,
+	})
+	.from(subscription)
+	.where(eq(subscription.userId, id))
+	.orderBy(desc(subscription.createdAt));
+
+const audit = await db
+	.select({
+		id: auditLog.id,
+		action: auditLog.action,
+		createdAt: auditLog.createdAt,
+		details: auditLog.details,
+	})
+	.from(auditLog)
+	.where(eq(auditLog.actorUserId, id))
+	.orderBy(desc(auditLog.createdAt))
+	.limit(25);
+
+function statusTone(status: string) {
+	if (status === 'active') return 'ok';
+	if (status === 'pending') return 'warn';
+	if (status === 'suspended' || status === 'terminated' || status === 'canceled') return 'bad';
+	return 'muted';
+}
+---
+
+<AdminLayout
+	title={`${target.email} — Client — Ferrix admin`}
+	active="clients"
+	eyebrow="Client profile"
+	heading={target.name || target.email}
+	breadcrumbs={[
+		{ label: 'Admin', href: '/admin' },
+		{ label: 'Clients', href: '/admin/users' },
+		{ label: target.email },
+	]}
+>
+	<form slot="actions" method="post" action={`/api/admin/users/${target.id}/role`} style="display: inline;">
+		<input type="hidden" name="role" value={target.role === 'admin' ? 'customer' : 'admin'} />
+		<button type="submit" class={`btn btn-sm ${target.role === 'admin' ? 'btn-ghost' : ''}`}>
+			{target.role === 'admin' ? 'Demote to customer' : 'Promote to admin'}
+		</button>
+	</form>
+
+	<div class="panel">
+		<div class="panel-header">
+			<h2 class="panel-title">Profile</h2>
+			<span class={`pill ${target.role === 'admin' ? 'pill-ok' : 'pill-muted'}`}>{target.role}</span>
+		</div>
+		<div class="panel-body">
+			<dl class="kv">
+				<dt>User id</dt>
+				<dd><code>{target.id}</code></dd>
+				<dt>Email</dt>
+				<dd>{target.email}{target.emailVerified ? ' ' : ' '}
+					<span class={`pill ${target.emailVerified ? 'pill-ok' : 'pill-warn'}`}>
+						{target.emailVerified ? 'verified' : 'unverified'}
+					</span>
+				</dd>
+				<dt>Name</dt>
+				<dd>{target.name || <span class="row-meta">—</span>}</dd>
+				<dt>Signed up</dt>
+				<dd class="row-meta">{target.createdAt.toISOString().replace('T', ' ').slice(0, 16)} UTC</dd>
+				<dt>Last updated</dt>
+				<dd class="row-meta">{target.updatedAt.toISOString().replace('T', ' ').slice(0, 16)} UTC</dd>
+				<dt>Billing customer id</dt>
+				<dd>
+					{stripeCust ? <code>{stripeCust.stripeCustomerId}</code> : <span class="row-meta">—</span>}
+				</dd>
+			</dl>
+		</div>
+	</div>
+
+	<div class="panel">
+		<div class="panel-header">
+			<h2 class="panel-title">Services ({services.length})</h2>
+			<a class="btn btn-sm btn-ghost" href={`/admin/services?client=${target.id}`}>View all →</a>
+		</div>
+		<div class="panel-body panel-body-flush">
+			{services.length === 0 ? (
+				<p class="admin-table-empty">No services for this client.</p>
+			) : (
+				<table class="admin-table">
+					<thead>
+						<tr>
+							<th>Name</th>
+							<th>Plan</th>
+							<th>Status</th>
+							<th>Resources</th>
+							<th>Panel id</th>
+							<th></th>
+						</tr>
+					</thead>
+					<tbody>
+						{services.map((s) => (
+							<tr>
+								<td><a href={`/admin/services/${s.id}`}>{s.name}</a></td>
+								<td class="row-meta">{s.planSlug}</td>
+								<td><span class={`pill pill-${statusTone(s.status)}`}>{s.status}</span></td>
+								<td class="row-meta">{s.memoryMb} MB / {s.diskMb} MB</td>
+								<td class="row-meta">{s.pterodactylServerId ?? '—'}</td>
+								<td><a href={`/admin/services/${s.id}`} class="row-meta">Open →</a></td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			)}
+		</div>
+	</div>
+
+	<div class="panel">
+		<div class="panel-header">
+			<h2 class="panel-title">Subscriptions ({subs.length})</h2>
+		</div>
+		<div class="panel-body panel-body-flush">
+			{subs.length === 0 ? (
+				<p class="admin-table-empty">No subscriptions.</p>
+			) : (
+				<table class="admin-table">
+					<thead>
+						<tr>
+							<th>Subscription id</th>
+							<th>Status</th>
+							<th>Price</th>
+							<th>Renews</th>
+						</tr>
+					</thead>
+					<tbody>
+						{subs.map((s) => (
+							<tr>
+								<td><code>{s.stripeSubscriptionId}</code></td>
+								<td><span class={`pill pill-${statusTone(s.status)}`}>{s.status}</span></td>
+								<td class="row-meta">{s.priceId ?? '—'}</td>
+								<td class="row-meta">{s.currentPeriodEnd ? s.currentPeriodEnd.toISOString().slice(0, 10) : '—'}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			)}
+		</div>
+	</div>
+
+	<div class="panel">
+		<div class="panel-header">
+			<h2 class="panel-title">Client activity ({audit.length})</h2>
+		</div>
+		<div class="panel-body panel-body-flush">
+			{audit.length === 0 ? (
+				<p class="admin-table-empty">No audit entries for this client.</p>
+			) : (
+				<table class="admin-table">
+					<thead>
+						<tr>
+							<th>When</th>
+							<th>Action</th>
+							<th>Details</th>
+						</tr>
+					</thead>
+					<tbody>
+						{audit.map((a) => (
+							<tr>
+								<td class="row-meta">{a.createdAt.toISOString().replace('T', ' ').slice(0, 16)}</td>
+								<td><code>{a.action}</code></td>
+								<td class="row-meta">
+									{a.details ? (
+										<code style="font-size: 0.78rem;">
+											{JSON.stringify(a.details).slice(0, 100)}
+											{JSON.stringify(a.details).length > 100 ? '…' : ''}
+										</code>
+									) : '—'}
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			)}
+		</div>
+	</div>
+</AdminLayout>

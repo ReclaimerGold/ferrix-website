@@ -1,0 +1,17 @@
+---
+description: Billing env must not crash SSR in shared layout
+globs: "**/SiteHeader.astro"
+alwaysApply: false
+---
+
+# Billing env and SSR
+
+## Avoid throwing in layout
+
+`getStripeMode()` throws when `STRIPE_MODE` is missing or legacy Stripe env vars are set. If called from `SiteHeader` or middleware without a guard, **every route** can fail.
+
+Use `try/catch` where the shell must render before billing is configured.
+
+## CI and Docker build
+
+`npm run build` needs `STRIPE_MODE` (and test keys if the build instantiates Stripe). Pass them in GitHub Actions `env` and in the Dockerfile `build` stage.

@@ -1,11 +1,21 @@
 ---
+import { getStripeMode } from '../lib/stripe-mode';
+
 const { user } = Astro.locals;
+
+let stripeTestMode = false;
+try {
+	stripeTestMode = getStripeMode() === 'test';
+} catch {
+	/* Billing env not configured — still render the site (marketing pages, first-time setup). */
+}
 ---
 
 <header class="site-header">
 	<div class="inner">
 		<a class="brand" href="/">
 			<span class="brand-mark">FERRIX</span>
+			{stripeTestMode ? <span class="stripe-mode-pill" title="Test mode — no real charges">Test mode</span> : null}
 		</a>
 		<nav class="nav">
 			<a href="/pricing">Minecraft hosting</a>
@@ -46,11 +56,30 @@ const { user } = Astro.locals;
 	.brand {
 		text-decoration: none;
 	}
+	.brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.65rem;
+		flex-wrap: wrap;
+	}
 	.brand-mark {
 		font-family: 'Bebas Neue', sans-serif;
 		font-size: 1.65rem;
 		letter-spacing: 0.12em;
 		color: #fff;
+	}
+	.stripe-mode-pill {
+		font-family: 'DM Sans', system-ui, sans-serif;
+		font-size: 0.65rem;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		padding: 0.2rem 0.5rem;
+		border-radius: 6px;
+		color: #1a1408;
+		background: linear-gradient(180deg, #f4c77c 0%, #e0a84a 100%);
+		border: 1px solid rgba(255, 220, 140, 0.6);
+		box-shadow: 0 2px 8px rgba(244, 199, 124, 0.25);
 	}
 	.nav {
 		display: flex;

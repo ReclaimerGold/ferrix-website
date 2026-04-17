@@ -1,0 +1,144 @@
+---
+import { and, desc, eq, ilike, sql, type SQL } from 'drizzle-orm';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDb } from '../../db';
+import { auditLog, user as userTable } from '../../db/schema';
+
+export const prerender = false;
+
+const params = Astro.url.searchParams;
+const action = (params.get('action') ?? '').trim();
+const actor = (params.get('actor') ?? '').trim();
+const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
+const pageSize = 50;
+
+const filters: SQL[] = [];
+if (action) filters.push(ilike(auditLog.action, `%${action}%`));
+if (actor) filters.push(eq(auditLog.actorUserId, actor));
+const whereClause = filters.length ? and(...filters) : undefined;
+
+const db = getDb();
+
+const [totalRow] = await db
+	.select({ count: sql<number>`COUNT(*)::int` })
+	.from(auditLog)
+	.where(whereClause);
+const total = totalRow?.count ?? 0;
+const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+const rows = await db
+	.select({
+		id: auditLog.id,
+		action: auditLog.action,
+		createdAt: auditLog.createdAt,
+		actorUserId: auditLog.actorUserId,
+		actorEmail: userTable.email,
+		details: auditLog.details,
+	})
+	.from(auditLog)
+	.leftJoin(userTable, eq(auditLog.actorUserId, userTable.id))
+	.where(whereClause)
+	.orderBy(desc(auditLog.createdAt))
+	.limit(pageSize)
+	.offset((page - 1) * pageSize);
+
+function buildUrl(overrides: Record<string, string | number | undefined>) {
+	const p = new URLSearchParams();
+	const next = { action, actor, page, ...overrides };
+	for (const [k, v] of Object.entries(next)) {
+		if (v !== '' && v !== undefined && v !== null) p.set(k, String(v));
+	}
+	const qs = p.toString();
+	return qs ? `/admin/audit?${qs}` : '/admin/audit';
+}
+
+const prevUrl = page > 1 ? buildUrl({ page: page - 1 }) : null;
+const nextUrl = page < totalPages ? buildUrl({ page: page + 1 }) : null;
+---
+
+<AdminLayout
+	title="Audit log — Ferrix admin"
+	active="audit"
+	eyebrow="Admin"
+	heading="Audit log"
+	lead="Every sensitive action is recorded here. Filter by action substring or actor id."
+	breadcrumbs={[{ label: 'Admin', href: '/admin' }, { label: 'Audit log' }]}
+>
+	<div class="panel">
+		<form class="filter-bar" method="get" action="/admin/audit">
+			<input
+				type="search"
+				name="action"
+				placeholder="Filter by action (e.g. suspend, checkout)"
+				value={action}
+				aria-label="Filter by action"
+			/>
+			<input
+				type="text"
+				name="actor"
+				placeholder="Actor user id"
+				value={actor}
+				aria-label="Filter by actor"
+			/>
+			<button type="submit">Apply</button>
+			{(action || actor) ? <a class="filter-bar-result" href="/admin/audit">Clear</a> : null}
+			<span class="filter-bar-result" style="margin-left: auto;">
+				{total} total · page {page}/{totalPages}
+			</span>
+		</form>
+		<div class="panel-body panel-body-flush">
+			{rows.length === 0 ? (
+				<p class="admin-table-empty">No audit entries match those filters.</p>
+			) : (
+				<table class="admin-table">
+					<thead>
+						<tr>
+							<th>When (UTC)</th>
+							<th>Action</th>
+							<th>Actor</th>
+							<th>Details</th>
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((a) => (
+							<tr>
+								<td class="row-meta">{a.createdAt.toISOString().replace('T', ' ').slice(0, 19)}</td>
+								<td><code>{a.action}</code></td>
+								<td class="row-meta">
+									{a.actorUserId ? (
+										<a href={`/admin/users/${a.actorUserId}`}>{a.actorEmail ?? `${a.actorUserId.slice(0, 8)}…`}</a>
+									) : 'system'}
+								</td>
+								<td>
+									{a.details ? (
+										<code style="font-size: 0.78rem; white-space: pre-wrap;">
+											{JSON.stringify(a.details)}
+										</code>
+									) : <span class="row-meta">—</span>}
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			)}
+		</div>
+		<div class="panel-footer" style="display: flex; justify-content: space-between; align-items: center;">
+			<span>Showing {(rows.length === 0 ? 0 : (page - 1) * pageSize + 1)}–{(page - 1) * pageSize + rows.length} of {total}</span>
+			<span style="display: flex; gap: 0.5rem;">
+				{prevUrl ? <a class="btn btn-sm btn-ghost" href={prevUrl}>← Prev</a> : <span class="btn btn-sm btn-ghost" style="opacity: 0.4; pointer-events: none;">← Prev</span>}
+				{nextUrl ? <a class="btn btn-sm btn-ghost" href={nextUrl}>Next →</a> : <span class="btn btn-sm btn-ghost" style="opacity: 0.4; pointer-events: none;">Next →</span>}
+			</span>
+		</div>
+	</div>
+</AdminLayout>
+
+<style>
+	code {
+		font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+		background: rgba(0, 0, 0, 0.3);
+		padding: 0.1rem 0.45rem;
+		border-radius: 5px;
+		color: #d8e3c6;
+		font-size: 0.82rem;
+	}
+</style>

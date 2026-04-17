@@ -1,0 +1,110 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+
+export const prerender = false;
+---
+
+<SiteLayout title="Create account — Ferrix">
+	<section class="hero" style="padding-bottom: 0;">
+		<p class="hero-eyebrow">Get started</p>
+		<h1 class="page-title">Create your <span class="accent">account</span></h1>
+		<p class="hero-sub" style="margin-left: auto; margin-right: auto;">
+			Use a real email — you’ll use it to sign in and manage billing.
+		</p>
+	</section>
+
+	<form id="register-form" class="stack card" style="margin: 1.5rem auto 0; max-width: 420px;">
+		<p id="register-error" class="form-error" hidden></p>
+		<div>
+			<label for="name">Display name</label>
+			<input id="name" name="name" type="text" autocomplete="name" required />
+		</div>
+		<div>
+			<label for="email">Email</label>
+			<input id="email" name="email" type="email" autocomplete="email" required />
+		</div>
+		<div>
+			<label for="password">Password</label>
+			<input id="password" name="password" type="password" autocomplete="new-password" required minlength={8} />
+		</div>
+		<button type="submit" class="btn btn-green" id="register-btn">Create account</button>
+		<p class="muted" style="margin: 0; font-size: 0.9rem; text-align: center;">
+			Already have an account? <a class="link" href="/login">Sign in</a>
+		</p>
+	</form>
+</SiteLayout>
+
+<script>
+	const errEl = document.getElementById('register-error');
+
+	function showError(msg) {
+		if (!errEl) return;
+		errEl.textContent = msg;
+		errEl.hidden = false;
+	}
+
+	function clearError() {
+		if (!errEl) return;
+		errEl.textContent = '';
+		errEl.hidden = true;
+	}
+
+	async function parseAuthError(res) {
+		const raw = await res.text();
+		try {
+			const j = JSON.parse(raw);
+			if (typeof j.message === 'string') return j.message;
+			if (j.error && typeof j.error === 'object' && j.error.message) return j.error.message;
+			if (typeof j.error === 'string') return j.error;
+		} catch {
+			/* ignore */
+		}
+		return raw || res.status + ' ' + res.statusText;
+	}
+
+	const form = document.getElementById('register-form');
+	form?.addEventListener('submit', async (e) => {
+		e.preventDefault();
+		clearError();
+		const btn = document.getElementById('register-btn');
+		if (btn instanceof HTMLButtonElement) btn.disabled = true;
+		const fd = new FormData(form);
+		try {
+			const res = await fetch('/api/auth/sign-up/email', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					name: String(fd.get('name') ?? ''),
+					email: String(fd.get('email') ?? ''),
+					password: String(fd.get('password') ?? ''),
+				}),
+				credentials: 'include',
+			});
+			if (res.ok) {
+				window.location.href = '/pricing';
+				return;
+			}
+			showError(await parseAuthError(res));
+		} catch (caught) {
+			showError(caught && caught.message ? caught.message : 'Network error');
+		} finally {
+			if (btn instanceof HTMLButtonElement) btn.disabled = false;
+		}
+	});
+</script>
+
+<style>
+	.accent {
+		color: var(--bh-green, #8bd66e);
+	}
+	.form-error {
+		margin: 0;
+		padding: 0.65rem 0.85rem;
+		border-radius: 10px;
+		background: rgba(255, 80, 80, 0.12);
+		border: 1px solid rgba(255, 120, 100, 0.35);
+		color: #ffb4a8;
+		font-size: 0.9rem;
+		line-height: 1.45;
+	}
+</style>

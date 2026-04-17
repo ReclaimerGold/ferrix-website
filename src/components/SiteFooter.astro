@@ -1,0 +1,90 @@
+---
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+	<div class="footer-inner">
+		<div class="footer-brand">
+			<span class="footer-logo">FERRIX</span>
+			<p class="footer-tagline">Minecraft hosting powered by Pterodactyl. Built for players who want control.</p>
+		</div>
+		<div class="footer-col">
+			<h4>Product</h4>
+			<a href="/pricing">Plans</a>
+			<a href="/register">Create account</a>
+			<a href="/login">Sign in</a>
+		</div>
+		<div class="footer-col">
+			<h4>Support</h4>
+			<span class="footer-muted">24/7-style ops — configure your panel URL in env.</span>
+		</div>
+	</div>
+	<div class="footer-bottom">
+		<span>© {year} Ferrix</span>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		margin-top: auto;
+		border-top: 1px solid rgba(255, 255, 255, 0.06);
+		background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.35));
+		padding: 3rem 1.25rem 1.5rem;
+	}
+	.footer-inner {
+		max-width: 1100px;
+		margin: 0 auto;
+		display: grid;
+		grid-template-columns: 1.4fr 1fr 1fr;
+		gap: 2rem;
+	}
+	@media (max-width: 768px) {
+		.footer-inner {
+			grid-template-columns: 1fr;
+		}
+	}
+	.footer-logo {
+		font-family: 'Bebas Neue', sans-serif;
+		font-size: 1.5rem;
+		letter-spacing: 0.06em;
+		color: #fff;
+	}
+	.footer-tagline {
+		color: #8b95a8;
+		font-size: 0.9rem;
+		line-height: 1.5;
+		margin: 0.5rem 0 0;
+		max-width: 28ch;
+	}
+	.footer-col h4 {
+		margin: 0 0 0.75rem;
+		font-size: 0.75rem;
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+		color: #6d7a90;
+		font-weight: 600;
+	}
+	.footer-col a {
+		display: block;
+		color: #c5cdd8;
+		text-decoration: none;
+		font-size: 0.95rem;
+		margin-bottom: 0.5rem;
+	}
+	.footer-col a:hover {
+		color: #8bd66e;
+	}
+	.footer-muted {
+		color: #6d7a90;
+		font-size: 0.88rem;
+		line-height: 1.5;
+	}
+	.footer-bottom {
+		max-width: 1100px;
+		margin: 2rem auto 0;
+		padding-top: 1.25rem;
+		border-top: 1px solid rgba(255, 255, 255, 0.06);
+		font-size: 0.85rem;
+		color: #5c6678;
+	}
+</style>

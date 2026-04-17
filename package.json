@@ -2,16 +2,36 @@
   "name": "",
   "type": "module",
   "version": "0.0.1",
+  "packageManager": "npm@11.12.1",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.12.0",
+    "npm": ">=9.6.5"
   },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:studio": "drizzle-kit studio",
+    "admin:promote": "node scripts/promote-admin.mjs",
+    "admin:demote": "node scripts/promote-admin.mjs --demote",
+    "admin:list": "node scripts/promote-admin.mjs --list",
+    "stripe:simulate": "node scripts/simulate-stripe-webhook.mjs"
   },
   "dependencies": {
-    "astro": "^6.1.7"
+    "@astrojs/node": "^10.0.5",
+    "astro": "^6.1.7",
+    "better-auth": "^1.6.5",
+    "dotenv": "^17.4.2",
+    "drizzle-orm": "^0.45.2",
+    "pg": "^8.20.0",
+    "stripe": "^22.0.2",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.20.0",
+    "drizzle-kit": "^0.31.10"
   }
 }

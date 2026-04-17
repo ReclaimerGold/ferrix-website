@@ -1,0 +1,140 @@
+---
+import { eq, desc } from 'drizzle-orm';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { getDb } from '../../db';
+import { gameServer, subscription } from '../../db/schema';
+import { auth } from '../../lib/auth';
+
+export const prerender = false;
+
+const session = await auth.api.getSession({ headers: Astro.request.headers });
+if (!session?.user) {
+	return Astro.redirect('/login');
+}
+
+const servers = await getDb()
+	.select({
+		id: gameServer.id,
+		name: gameServer.name,
+		status: gameServer.status,
+		planSlug: gameServer.planSlug,
+		pterodactylServerId: gameServer.pterodactylServerId,
+		subStatus: subscription.status,
+	})
+	.from(gameServer)
+	.leftJoin(subscription, eq(gameServer.subscriptionId, subscription.id))
+	.where(eq(gameServer.userId, session.user.id))
+	.orderBy(desc(gameServer.createdAt));
+
+const panelUrl = process.env.PUBLIC_PTERODACTYL_PANEL_URL ?? '';
+
+function statusTone(status: string): string {
+	if (status === 'active') return 'ok';
+	if (status === 'pending') return 'warn';
+	if (status === 'suspended') return 'bad';
+	return '';
+}
+---
+
+<SiteLayout title="Dashboard — Ferrix">
+	<section class="dash-head">
+		<div>
+			<p class="hero-eyebrow">Dashboard</p>
+			<h1 class="page-title" style="font-size: clamp(2rem, 5vw, 2.6rem); margin-bottom: 0.25rem;">
+				Your <span class="accent">servers</span>
+			</h1>
+			<p class="muted" style="margin: 0;">Provisioning runs after Stripe confirms payment.</p>
+		</div>
+		<a class="btn" href="/pricing">+ New server</a>
+	</section>
+
+	{servers.length === 0 ? (
+		<div class="card" style="margin-top: 1.5rem; text-align: center; padding: 3rem 1.5rem;">
+			<div class="feature-icon" aria-hidden="true">🎮</div>
+			<h3 style="margin: 0 0 0.35rem;">No servers yet</h3>
+			<p class="muted" style="margin: 0 0 1.25rem;">
+				<a class="link" href="/pricing">Pick a plan</a> and start checkout in a minute.
+			</p>
+		</div>
+	) : (
+		<div class="card" style="margin-top: 1.5rem; padding: 0; overflow: hidden;">
+			<table class="table" style="margin: 0;">
+				<thead>
+					<tr>
+						<th style="padding-left: 1rem;">Name</th>
+						<th>Status</th>
+						<th>Plan</th>
+						<th>Billing</th>
+						<th style="padding-right: 1rem;">Panel</th>
+					</tr>
+				</thead>
+				<tbody>
+					{servers.map((s) => (
+						<tr>
+							<td style="padding-left: 1rem;">{s.name}</td>
+							<td>
+								<span class={`pill pill-${statusTone(s.status)}`}>{s.status}</span>
+							</td>
+							<td class="muted">{s.planSlug}</td>
+							<td class="muted">{s.subStatus ?? '—'}</td>
+							<td style="padding-right: 1rem;">
+								{panelUrl && s.pterodactylServerId ? (
+									<a
+										class="link"
+										href={`${panelUrl.replace(/\/$/, '')}/server/${s.pterodactylServerId}`}
+										target="_blank"
+										rel="noreferrer"
+									>
+										Open panel →
+									</a>
+								) : (
+									<span class="muted">not ready</span>
+								)}
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+	)}
+</SiteLayout>
+
+<style>
+	.accent {
+		color: var(--bh-green, #8bd66e);
+	}
+	.dash-head {
+		padding-top: 2rem;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	.pill {
+		display: inline-block;
+		padding: 0.15rem 0.6rem;
+		border-radius: 999px;
+		font-size: 0.78rem;
+		font-weight: 600;
+		text-transform: capitalize;
+		background: rgba(255, 255, 255, 0.08);
+		color: #d3d9e3;
+		border: 1px solid rgba(255, 255, 255, 0.1);
+	}
+	.pill-ok {
+		background: rgba(139, 214, 110, 0.14);
+		color: #b6e69f;
+		border-color: rgba(139, 214, 110, 0.35);
+	}
+	.pill-warn {
+		background: rgba(255, 180, 60, 0.14);
+		color: #f4c77c;
+		border-color: rgba(255, 180, 60, 0.35);
+	}
+	.pill-bad {
+		background: rgba(255, 107, 44, 0.14);
+		color: #ffb58c;
+		border-color: rgba(255, 107, 44, 0.35);
+	}
+</style>

@@ -1,11 +1,75 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
-
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import SiteLayout from '../layouts/SiteLayout.astro';
 ---
 
-<Layout>
-	<Welcome />
-</Layout>
+<SiteLayout
+	title="Ferrix — Minecraft server hosting"
+	description="Low-latency Minecraft hosting with instant setup, mod-friendly infrastructure, and a panel you control."
+>
+	<section class="hero">
+		<p class="hero-eyebrow">Game servers · Java edition</p>
+		<h1 class="page-title">
+			Minecraft server hosting<br />
+			<span class="accent">that actually performs</span>
+		</h1>
+		<p class="hero-sub">
+			Spin up survival, modded, or minigame servers with Stripe billing and Pterodactyl automation — the same stack serious hosts use,
+			without building it all from scratch.
+		</p>
+		<div class="hero-cta">
+			<a class="btn" href="/register">Create server</a>
+			<a class="btn btn-secondary" href="/pricing">View plans</a>
+		</div>
+		<div class="trust-strip">
+			<strong>Panel-ready</strong>
+			<span>·</span>
+			<span>Webhook-driven provisioning</span>
+			<span>·</span>
+			<span>Built for operators who outgrow spreadsheets</span>
+		</div>
+	</section>
+
+	<h2 class="section-title">Why Ferrix</h2>
+	<div class="feature-grid">
+		<div class="feature-card">
+			<div class="feature-icon" aria-hidden="true">⚡</div>
+			<h3>Fast paths to production</h3>
+			<p>Checkout hooks into Stripe; your panel gets the signal and provisions when payment clears.</p>
+		</div>
+		<div class="feature-card">
+			<div class="feature-icon" aria-hidden="true">🎮</div>
+			<h3>Pterodactyl under the hood</h3>
+			<p>Use the Application API for users and servers — the same control layer trusted by large hosts.</p>
+		</div>
+		<div class="feature-card">
+			<div class="feature-icon" aria-hidden="true">🛡️</div>
+			<h3>Accounts that match billing</h3>
+			<p>Customers sign in on your domain; subscriptions and server rows stay tied together in your database.</p>
+		</div>
+	</div>
+
+	<h2 class="section-title">Built for growth</h2>
+	<div class="feature-grid">
+		<div class="feature-card">
+			<div class="feature-icon" aria-hidden="true">💳</div>
+			<h3>Stripe subscriptions</h3>
+			<p>Hosted checkout and webhooks — suspend or unsuspend when subscriptions change.</p>
+		</div>
+		<div class="feature-card">
+			<div class="feature-icon" aria-hidden="true">📊</div>
+			<h3>Admin overview</h3>
+			<p>See users, servers, and subscription state in one place; act when something needs attention.</p>
+		</div>
+		<div class="feature-card">
+			<div class="feature-icon" aria-hidden="true">🐳</div>
+			<h3>Docker-friendly</h3>
+			<p>Ship the Astro app in a container with migrations on boot — match prod and dev with compose.</p>
+		</div>
+	</div>
+</SiteLayout>
+
+<style>
+	.accent {
+		color: var(--bh-green, #8bd66e);
+	}
+</style>

@@ -1,0 +1,205 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { listPlans } from '../lib/plans';
+
+export const prerender = false;
+
+const plans = listPlans();
+const { user } = Astro.locals;
+---
+
+<SiteLayout title="Minecraft hosting plans — Ferrix" description="Three straightforward plans — pick what fits your world.">
+	<section class="hero" style="padding-bottom: 1rem;">
+		<p class="hero-eyebrow">Simple pricing</p>
+		<h1 class="page-title">Pick your <span class="accent">server</span></h1>
+		<p class="hero-sub">
+			Three tiers covering vanilla survival, medium modpacks, and heavy servers. Upgrade or cancel any time from the dashboard.
+		</p>
+	</section>
+
+	<div class="plan-grid">
+		{plans.map((plan) => (
+			<article class={`plan-card${plan.highlight ? ' plan-card-highlight' : ''}`} data-slug={plan.slug}>
+				{plan.highlight ? <span class="plan-badge">Most popular</span> : null}
+				<header>
+					<h2 class="plan-label">{plan.label}</h2>
+					<p class="plan-tagline">{plan.tagline}</p>
+				</header>
+				<ul class="plan-features">
+					{plan.features.map((feature) => (
+						<li>{feature}</li>
+					))}
+				</ul>
+				{user ? (
+					<form class="plan-form stack" data-plan={plan.slug}>
+						<div>
+							<label for={`serverName-${plan.slug}`}>Server name</label>
+							<input
+								id={`serverName-${plan.slug}`}
+								name="serverName"
+								required
+								maxlength={64}
+								minlength={2}
+								placeholder={`My ${plan.label.toLowerCase()} world`}
+							/>
+						</div>
+						<button
+							type="submit"
+							class={`btn ${plan.highlight ? 'btn-green' : ''}`}
+							data-plan={plan.slug}
+						>
+							Subscribe — {plan.label}
+						</button>
+						<p class="plan-note muted" data-slug={plan.slug} hidden></p>
+					</form>
+				) : (
+					<div class="plan-cta-out">
+						<a class="btn btn-secondary" href={`/login?redirect=${encodeURIComponent('/pricing')}`}>Sign in to buy</a>
+					</div>
+				)}
+			</article>
+		))}
+	</div>
+
+	<p class="muted" style="text-align: center; margin-top: 2rem; font-size: 0.9rem;">
+		Your server provisions automatically after Stripe confirms the subscription. Cancel from the dashboard and it suspends immediately.
+	</p>
+</SiteLayout>
+
+{user ? (
+	<script>
+		const forms = document.querySelectorAll<HTMLFormElement>('.plan-form');
+		forms.forEach((form) => {
+			form.addEventListener('submit', async (e) => {
+				e.preventDefault();
+				const planSlug = form.dataset.plan;
+				const btn = form.querySelector('button[type="submit"]');
+				if (btn instanceof HTMLButtonElement) btn.disabled = true;
+				const note = document.querySelector(`.plan-note[data-slug="${planSlug}"]`);
+				if (note instanceof HTMLElement) {
+					note.hidden = true;
+					note.textContent = '';
+				}
+				const serverName = (form.elements.namedItem('serverName') as HTMLInputElement)?.value ?? '';
+				try {
+					const res = await fetch('/api/checkout', {
+						method: 'POST',
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify({ serverName, planSlug }),
+						credentials: 'include',
+					});
+					const data = await res.json().catch(() => ({}));
+					if (!res.ok) {
+						const msg = (data as { error?: string }).error ?? `Checkout failed (${res.status})`;
+						if (note instanceof HTMLElement) {
+							note.textContent = msg;
+							note.hidden = false;
+						} else {
+							alert(msg);
+						}
+						return;
+					}
+					if ((data as { url?: string }).url) window.location.href = (data as { url: string }).url;
+				} catch (err) {
+					const msg = err instanceof Error ? err.message : 'Network error';
+					if (note instanceof HTMLElement) {
+						note.textContent = msg;
+						note.hidden = false;
+					}
+				} finally {
+					if (btn instanceof HTMLButtonElement) btn.disabled = false;
+				}
+			});
+		});
+	</script>
+) : null}
+
+<style>
+	.accent {
+		color: var(--bh-green, #8bd66e);
+	}
+	.plan-grid {
+		display: grid;
+		gap: 1.25rem;
+		grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+		margin-top: 1.75rem;
+	}
+	.plan-card {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 1.1rem;
+		padding: 1.75rem 1.5rem;
+		background: var(--bh-card, rgba(255, 255, 255, 0.04));
+		border: 1px solid var(--bh-border, rgba(255, 255, 255, 0.08));
+		border-radius: 16px;
+	}
+	.plan-card-highlight {
+		border-color: rgba(139, 214, 110, 0.55);
+		box-shadow: 0 10px 40px rgba(139, 214, 110, 0.15);
+	}
+	.plan-badge {
+		position: absolute;
+		top: -0.6rem;
+		right: 1.25rem;
+		padding: 0.2rem 0.6rem;
+		font-size: 0.72rem;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: #0c0f14;
+		background: linear-gradient(180deg, #8bd66e 0%, #6fb85a 100%);
+		border-radius: 999px;
+	}
+	.plan-label {
+		margin: 0 0 0.3rem;
+		font-family: 'Bebas Neue', sans-serif;
+		font-size: 1.85rem;
+		letter-spacing: 0.04em;
+		color: #fff;
+	}
+	.plan-tagline {
+		margin: 0;
+		color: var(--bh-muted, #9aa6b8);
+		font-size: 0.92rem;
+		line-height: 1.5;
+	}
+	.plan-features {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: grid;
+		gap: 0.35rem;
+		font-size: 0.92rem;
+	}
+	.plan-features li {
+		display: flex;
+		gap: 0.55rem;
+		align-items: baseline;
+		color: #d3d9e3;
+	}
+	.plan-features li::before {
+		content: '✓';
+		color: var(--bh-green, #8bd66e);
+		font-weight: 700;
+	}
+	.plan-form {
+		margin-top: auto;
+	}
+	.plan-form input {
+		max-width: none;
+	}
+	.plan-cta-out {
+		margin-top: auto;
+	}
+	.plan-note {
+		margin: 0;
+		padding: 0.55rem 0.7rem;
+		border-radius: 8px;
+		background: rgba(255, 80, 80, 0.12);
+		border: 1px solid rgba(255, 120, 100, 0.35);
+		color: #ffb4a8;
+		font-size: 0.85rem;
+		line-height: 1.4;
+	}
+</style>

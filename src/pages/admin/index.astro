@@ -1,0 +1,182 @@
+---
+import { desc, eq } from 'drizzle-orm';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { getDb } from '../../db';
+import { user as userTable, gameServer, subscription } from '../../db/schema';
+
+export const prerender = false;
+
+const users = await getDb()
+	.select({
+		id: userTable.id,
+		email: userTable.email,
+		name: userTable.name,
+		role: userTable.role,
+	})
+	.from(userTable)
+	.orderBy(desc(userTable.createdAt))
+	.limit(200);
+
+const servers = await getDb()
+	.select({
+		id: gameServer.id,
+		name: gameServer.name,
+		status: gameServer.status,
+		userId: gameServer.userId,
+		pterodactylServerId: gameServer.pterodactylServerId,
+		subId: subscription.stripeSubscriptionId,
+		subStatus: subscription.status,
+	})
+	.from(gameServer)
+	.leftJoin(subscription, eq(gameServer.subscriptionId, subscription.id))
+	.orderBy(desc(gameServer.createdAt))
+	.limit(200);
+---
+
+<SiteLayout title="Admin — Ferrix">
+	<section style="padding-top: 2rem;">
+		<p class="hero-eyebrow">Admin</p>
+		<h1 class="page-title" style="font-size: clamp(2rem, 5vw, 2.6rem);">
+			Operations <span class="accent">overview</span>
+		</h1>
+		<p class="muted" style="margin: 0;">Accounts, servers, and Stripe state. Destructive actions are audited.</p>
+	</section>
+
+	<h2 class="section-title" style="margin-top: 2.25rem; text-align: left; font-size: 1.25rem;">Users</h2>
+	<div class="card" style="padding: 0; overflow: hidden;">
+		<table class="table" style="margin: 0;">
+			<thead>
+				<tr>
+					<th style="padding-left: 1rem;">Email</th>
+					<th>Name</th>
+					<th style="padding-right: 1rem;">Role</th>
+				</tr>
+			</thead>
+			<tbody>
+				{users.map((u) => (
+					<tr>
+						<td style="padding-left: 1rem;">{u.email}</td>
+						<td class="muted">{u.name}</td>
+						<td style="padding-right: 1rem;">
+							<span class={`pill ${u.role === 'admin' ? 'pill-ok' : ''}`}>{u.role}</span>
+						</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+
+	<h2 class="section-title" style="margin-top: 2.25rem; text-align: left; font-size: 1.25rem;">Game servers</h2>
+	<div class="card" style="padding: 0; overflow: hidden;">
+		<table class="table" style="margin: 0;">
+			<thead>
+				<tr>
+					<th style="padding-left: 1rem;">Name</th>
+					<th>Status</th>
+					<th>User</th>
+					<th>Panel id</th>
+					<th>Stripe sub</th>
+					<th style="padding-right: 1rem;">Actions</th>
+				</tr>
+			</thead>
+			<tbody>
+				{servers.map((s) => (
+					<tr data-server-id={s.id}>
+						<td style="padding-left: 1rem;">{s.name}</td>
+						<td><span class="pill">{s.status}</span></td>
+						<td class="muted">{s.userId.slice(0, 8)}…</td>
+						<td>{s.pterodactylServerId ?? '—'}</td>
+						<td class="muted">{s.subStatus ?? '—'}</td>
+						<td style="padding-right: 1rem;">
+							<button
+								type="button"
+								class="link-btn admin-suspend"
+								data-id={s.id}
+								disabled={!s.pterodactylServerId}
+							>
+								Suspend
+							</button>
+							<span class="muted" style="margin: 0 0.4rem;">·</span>
+							<button
+								type="button"
+								class="link-btn admin-unsuspend"
+								data-id={s.id}
+								disabled={!s.pterodactylServerId}
+							>
+								Unsuspend
+							</button>
+						</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+</SiteLayout>
+
+<script>
+	document.querySelectorAll('.admin-suspend').forEach((btn) => {
+		btn.addEventListener('click', async () => {
+			const id = btn.getAttribute('data-id');
+			if (!id) return;
+			await fetch('/api/admin/game-server/suspend', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ gameServerId: id }),
+				credentials: 'include',
+			});
+			location.reload();
+		});
+	});
+	document.querySelectorAll('.admin-unsuspend').forEach((btn) => {
+		btn.addEventListener('click', async () => {
+			const id = btn.getAttribute('data-id');
+			if (!id) return;
+			await fetch('/api/admin/game-server/unsuspend', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ gameServerId: id }),
+				credentials: 'include',
+			});
+			location.reload();
+		});
+	});
+</script>
+
+<style>
+	.accent {
+		color: var(--bh-green, #8bd66e);
+	}
+	.pill {
+		display: inline-block;
+		padding: 0.15rem 0.6rem;
+		border-radius: 999px;
+		font-size: 0.78rem;
+		font-weight: 600;
+		text-transform: capitalize;
+		background: rgba(255, 255, 255, 0.08);
+		color: #d3d9e3;
+		border: 1px solid rgba(255, 255, 255, 0.1);
+	}
+	.pill-ok {
+		background: rgba(139, 214, 110, 0.14);
+		color: #b6e69f;
+		border-color: rgba(139, 214, 110, 0.35);
+	}
+	.link-btn {
+		background: none;
+		border: none;
+		color: var(--bh-green, #8bd66e);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+		padding: 0;
+	}
+	.link-btn:hover {
+		text-decoration: underline;
+	}
+	.link-btn:disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
+		color: #8b95a8;
+	}
+</style>

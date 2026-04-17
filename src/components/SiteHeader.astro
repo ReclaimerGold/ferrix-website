@@ -1,0 +1,104 @@
+---
+const { user } = Astro.locals;
+---
+
+<header class="site-header">
+	<div class="inner">
+		<a class="brand" href="/">
+			<span class="brand-mark">FERRIX</span>
+		</a>
+		<nav class="nav">
+			<a href="/pricing">Minecraft hosting</a>
+			{user ? (
+				<>
+					<a href="/dashboard">Dashboard</a>
+					{user.role === 'admin' ? <a href="/admin">Admin</a> : null}
+					<button type="button" class="nav-signout" id="ferrix-sign-out">Sign out</button>
+				</>
+			) : (
+				<>
+					<a href="/login">Sign in</a>
+					<a class="nav-cta" href="/register">Create server</a>
+				</>
+			)}
+		</nav>
+	</div>
+</header>
+
+<style>
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+		background: rgba(10, 13, 18, 0.92);
+		backdrop-filter: blur(14px);
+	}
+	.inner {
+		max-width: 1100px;
+		margin: 0 auto;
+		padding: 0.9rem 1.25rem;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	.brand {
+		text-decoration: none;
+	}
+	.brand-mark {
+		font-family: 'Bebas Neue', sans-serif;
+		font-size: 1.65rem;
+		letter-spacing: 0.12em;
+		color: #fff;
+	}
+	.nav {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem 1.1rem;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		font-size: 0.92rem;
+		font-weight: 600;
+	}
+	.nav a {
+		color: #b8c2d0;
+		text-decoration: none;
+		padding: 0.35rem 0;
+	}
+	.nav a:hover {
+		color: #8bd66e;
+	}
+	.nav-cta {
+		padding: 0.45rem 1rem !important;
+		border-radius: 8px;
+		background: linear-gradient(180deg, #ff6b2c 0%, #e85a22 100%) !important;
+		color: #fff !important;
+		box-shadow: 0 2px 12px rgba(255, 107, 44, 0.35);
+	}
+	.nav-cta:hover {
+		color: #fff !important;
+		filter: brightness(1.05);
+	}
+	.nav-signout {
+		background: none;
+		border: none;
+		color: #8b95a8;
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+		padding: 0.35rem 0;
+	}
+	.nav-signout:hover {
+		color: #fff;
+	}
+</style>
+
+{user ? (
+	<script>
+		document.getElementById('ferrix-sign-out')?.addEventListener('click', async () => {
+			await fetch('/api/auth/sign-out', { method: 'POST', credentials: 'include' });
+			window.location.href = '/';
+		});
+	</script>
+) : null}

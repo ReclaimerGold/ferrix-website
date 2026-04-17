@@ -1,0 +1,267 @@
+---
+import Layout from './Layout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+
+interface Props {
+	title: string;
+	description?: string;
+}
+
+const { title, description = 'High-performance Minecraft server hosting.' } = Astro.props;
+---
+
+<Layout {title} {description}>
+	<div class="page-shell">
+		<SiteHeader />
+		<main class="main">
+			<slot />
+		</main>
+		<SiteFooter />
+	</div>
+</Layout>
+
+<style is:global>
+	.page-shell {
+		min-height: 100vh;
+		display: flex;
+		flex-direction: column;
+	}
+	:root {
+		color-scheme: dark;
+		--bh-bg: #0c0f14;
+		--bh-bg2: #12171f;
+		--bh-green: #8bd66e;
+		--bh-green-dim: #6fb85a;
+		--bh-orange: #ff6b2c;
+		--bh-orange-hover: #ff8533;
+		--bh-text: #e8edf5;
+		--bh-muted: #9aa6b8;
+		--bh-card: rgba(255, 255, 255, 0.04);
+		--bh-border: rgba(255, 255, 255, 0.08);
+		font-family:
+			'DM Sans',
+			system-ui,
+			-apple-system,
+			sans-serif;
+		background: var(--bh-bg);
+		color: var(--bh-text);
+	}
+	body {
+		margin: 0;
+		min-height: 100vh;
+		background:
+			radial-gradient(ellipse 900px 500px at 15% -5%, rgba(139, 214, 110, 0.12), transparent 55%),
+			radial-gradient(ellipse 700px 400px at 95% 0%, rgba(255, 107, 44, 0.08), transparent 50%),
+			linear-gradient(180deg, #0a0d12 0%, var(--bh-bg) 35%, #0a0c10 100%);
+	}
+	.main {
+		flex: 1;
+		width: 100%;
+		max-width: 1100px;
+		margin: 0 auto;
+		padding: 0 1.25rem 3rem;
+		box-sizing: border-box;
+	}
+	h1.page-title {
+		font-family: 'Bebas Neue', sans-serif;
+		font-size: clamp(2.5rem, 7vw, 3.75rem);
+		letter-spacing: 0.04em;
+		line-height: 1.05;
+		margin: 0 0 0.75rem;
+		font-weight: 400;
+		color: #fff;
+	}
+	h1.page-title .accent {
+		color: var(--bh-green);
+	}
+	p.lead {
+		color: var(--bh-muted);
+		font-size: 1.08rem;
+		line-height: 1.65;
+		max-width: 56ch;
+		margin: 0;
+	}
+	.card {
+		background: var(--bh-card);
+		border: 1px solid var(--bh-border);
+		border-radius: 16px;
+		padding: 1.35rem 1.5rem;
+		backdrop-filter: blur(8px);
+	}
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		padding: 0.65rem 1.35rem;
+		border-radius: 10px;
+		border: none;
+		cursor: pointer;
+		font-weight: 700;
+		font-size: 0.95rem;
+		font-family: inherit;
+		text-decoration: none;
+		background: linear-gradient(180deg, var(--bh-orange) 0%, #e85a22 100%);
+		color: #fff;
+		box-shadow: 0 4px 20px rgba(255, 107, 44, 0.35);
+		transition: transform 0.12s ease, box-shadow 0.12s ease;
+	}
+	.btn:hover {
+		transform: translateY(-1px);
+		box-shadow: 0 6px 24px rgba(255, 107, 44, 0.45);
+	}
+	.btn:disabled {
+		opacity: 0.55;
+		cursor: not-allowed;
+		transform: none;
+	}
+	.btn-secondary {
+		background: transparent;
+		color: var(--bh-text);
+		border: 2px solid rgba(255, 255, 255, 0.2);
+		box-shadow: none;
+	}
+	.btn-secondary:hover {
+		border-color: var(--bh-green);
+		color: var(--bh-green);
+	}
+	.btn-green {
+		background: linear-gradient(180deg, var(--bh-green) 0%, var(--bh-green-dim) 100%);
+		color: #0c0f14;
+		box-shadow: 0 4px 20px rgba(139, 214, 110, 0.25);
+	}
+	label {
+		display: block;
+		font-size: 0.8rem;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: #7a8799;
+		margin-bottom: 0.4rem;
+	}
+	input {
+		width: 100%;
+		max-width: 400px;
+		padding: 0.65rem 0.85rem;
+		border-radius: 10px;
+		border: 1px solid var(--bh-border);
+		background: rgba(0, 0, 0, 0.35);
+		color: #fff;
+		font-size: 1rem;
+		font-family: inherit;
+		box-sizing: border-box;
+	}
+	input:focus {
+		outline: none;
+		border-color: rgba(139, 214, 110, 0.5);
+		box-shadow: 0 0 0 3px rgba(139, 214, 110, 0.12);
+	}
+	.table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 0.9rem;
+	}
+	.table th,
+	.table td {
+		text-align: left;
+		padding: 0.65rem 0.5rem;
+		border-bottom: 1px solid var(--bh-border);
+	}
+	.muted {
+		color: var(--bh-muted);
+		font-size: 0.92rem;
+	}
+	.stack {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+	}
+	a.link {
+		color: var(--bh-green);
+		text-decoration: none;
+		font-weight: 600;
+	}
+	a.link:hover {
+		text-decoration: underline;
+	}
+	.hero {
+		padding: 2.5rem 0 3rem;
+		text-align: center;
+	}
+	.hero-eyebrow {
+		font-size: 0.8rem;
+		font-weight: 700;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		color: var(--bh-orange);
+		margin-bottom: 0.75rem;
+	}
+	.hero-sub {
+		font-size: clamp(1.1rem, 2.5vw, 1.35rem);
+		color: var(--bh-muted);
+		max-width: 42rem;
+		margin: 1rem auto 0;
+		line-height: 1.6;
+	}
+	.hero-cta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		justify-content: center;
+		margin-top: 1.75rem;
+	}
+	.feature-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+		gap: 1.25rem;
+		margin-top: 2.5rem;
+	}
+	.feature-card {
+		padding: 1.35rem;
+		border-radius: 14px;
+		background: var(--bh-card);
+		border: 1px solid var(--bh-border);
+	}
+	.feature-card h3 {
+		margin: 0 0 0.5rem;
+		font-size: 1.05rem;
+		color: #fff;
+	}
+	.feature-card p {
+		margin: 0;
+		font-size: 0.92rem;
+		color: var(--bh-muted);
+		line-height: 1.55;
+	}
+	.feature-icon {
+		font-size: 1.75rem;
+		margin-bottom: 0.5rem;
+		line-height: 1;
+	}
+	.trust-strip {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem 1.25rem;
+		margin-top: 2rem;
+		padding: 1rem;
+		border-radius: 12px;
+		background: rgba(139, 214, 110, 0.06);
+		border: 1px solid rgba(139, 214, 110, 0.15);
+		font-size: 0.9rem;
+		color: var(--bh-muted);
+	}
+	.trust-strip strong {
+		color: var(--bh-green);
+	}
+	.section-title {
+		font-family: 'Bebas Neue', sans-serif;
+		font-size: 2rem;
+		letter-spacing: 0.06em;
+		text-align: center;
+		margin: 3rem 0 1.5rem;
+		color: #fff;
+	}
+</style>

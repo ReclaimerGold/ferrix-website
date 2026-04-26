@@ -1,0 +1,9 @@
+# Merge with compose.yaml for local image builds (omit WEB_IMAGE).
+# Usage: docker compose -f compose.yaml -f compose.dev.yaml up --build
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ferrix-web:local

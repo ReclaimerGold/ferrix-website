@@ -1,5 +1,5 @@
 ---
-import { desc, eq, sql } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { getDb } from '../../db';
 import {
@@ -13,32 +13,25 @@ export const prerender = false;
 
 const db = getDb();
 
-const [userCountRow] = await db
-	.select({ count: sql<number>`COUNT(*)::int` })
-	.from(userTable);
-const [adminCountRow] = await db
-	.select({ count: sql<number>`COUNT(*)::int` })
-	.from(userTable)
-	.where(eq(userTable.role, 'admin'));
-const [serverTotalRow] = await db
-	.select({ count: sql<number>`COUNT(*)::int` })
-	.from(gameServer);
-const [serverActiveRow] = await db
-	.select({ count: sql<number>`COUNT(*)::int` })
-	.from(gameServer)
-	.where(eq(gameServer.status, 'active'));
-const [serverPendingRow] = await db
-	.select({ count: sql<number>`COUNT(*)::int` })
-	.from(gameServer)
-	.where(eq(gameServer.status, 'pending'));
-const [serverSuspendedRow] = await db
-	.select({ count: sql<number>`COUNT(*)::int` })
-	.from(gameServer)
-	.where(eq(gameServer.status, 'suspended'));
-const [subActiveRow] = await db
-	.select({ count: sql<number>`COUNT(*)::int` })
+const users = await db.select({ role: userTable.role }).from(userTable);
+const servers = await db.select({ status: gameServer.status }).from(gameServer);
+const activeSubs = await db
+	.select({ id: subscription.id })
 	.from(subscription)
 	.where(eq(subscription.status, 'active'));
+const userCountRow = { count: users.length };
+const adminCountRow = { count: users.filter((u) => u.role === 'admin').length };
+const serverTotalRow = { count: servers.length };
+const serverActiveRow = {
+	count: servers.filter((s) => s.status === 'active').length,
+};
+const serverPendingRow = {
+	count: servers.filter((s) => s.status === 'pending').length,
+};
+const serverSuspendedRow = {
+	count: servers.filter((s) => s.status === 'suspended').length,
+};
+const subActiveRow = { count: activeSubs.length };
 
 const recentServers = await db
 	.select({

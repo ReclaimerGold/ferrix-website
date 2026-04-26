@@ -1,0 +1,106 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+
+export const prerender = false;
+---
+
+<SiteLayout title="Initial setup — Ferrix">
+	<section class="hero" style="padding-bottom: 0;">
+		<p class="hero-eyebrow">First-time setup</p>
+		<h1 class="page-title">Create your <span class="accent">admin account</span></h1>
+		<p class="hero-sub" style="margin-left: auto; margin-right: auto;">
+			The first account becomes an admin and will be redirected to the admin area.
+		</p>
+	</section>
+
+	<form id="setup-form" class="stack card" style="margin: 1.5rem auto 0; max-width: 420px;">
+		<p id="setup-error" class="form-error" hidden></p>
+		<div>
+			<label for="name">Display name</label>
+			<input id="name" name="name" type="text" autocomplete="name" required />
+		</div>
+		<div>
+			<label for="email">Email</label>
+			<input id="email" name="email" type="email" autocomplete="email" required />
+		</div>
+		<div>
+			<label for="password">Password</label>
+			<input id="password" name="password" type="password" autocomplete="new-password" required minlength={8} />
+		</div>
+		<button type="submit" class="btn btn-green" id="setup-btn">Finish setup</button>
+	</form>
+</SiteLayout>
+
+<script>
+	const errEl = document.getElementById('setup-error');
+	const form = document.getElementById('setup-form');
+
+	function showError(msg) {
+		if (!errEl) return;
+		errEl.textContent = msg;
+		errEl.hidden = false;
+	}
+
+	function clearError() {
+		if (!errEl) return;
+		errEl.textContent = '';
+		errEl.hidden = true;
+	}
+
+	async function parseErr(res) {
+		const raw = await res.text();
+		try {
+			const json = JSON.parse(raw);
+			if (typeof json.error === 'string') return json.error;
+			if (typeof json.message === 'string') return json.message;
+		} catch {
+			/* ignore */
+		}
+		return raw || `${res.status} ${res.statusText}`;
+	}
+
+	form?.addEventListener('submit', async (e) => {
+		e.preventDefault();
+		clearError();
+		const btn = document.getElementById('setup-btn');
+		if (btn instanceof HTMLButtonElement) btn.disabled = true;
+		const fd = new FormData(form);
+		try {
+			const bootstrap = await fetch('/api/setup/bootstrap', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				credentials: 'include',
+				body: JSON.stringify({
+					name: String(fd.get('name') ?? ''),
+					email: String(fd.get('email') ?? ''),
+					password: String(fd.get('password') ?? ''),
+				}),
+			});
+			if (!bootstrap.ok) {
+				showError(await parseErr(bootstrap));
+				return;
+			}
+			window.location.href = '/admin';
+		} catch (caught) {
+			showError(caught && caught.message ? caught.message : 'Network error');
+		} finally {
+			if (btn instanceof HTMLButtonElement) btn.disabled = false;
+		}
+	});
+</script>
+
+<style>
+	.accent {
+		color: var(--bh-green, #8bd66e);
+	}
+	.form-error {
+		margin: 0;
+		padding: 0.65rem 0.85rem;
+		border-radius: 10px;
+		background: rgba(255, 80, 80, 0.12);
+		border: 1px solid rgba(255, 120, 100, 0.35);
+		color: #ffb4a8;
+		font-size: 0.9rem;
+		line-height: 1.45;
+	}
+</style>

@@ -1,5 +1,5 @@
 ---
-import { and, desc, eq, ilike, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, like, or, type SQL } from 'drizzle-orm';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { getDb } from '../../../db';
 import {
@@ -18,8 +18,8 @@ const clientId = params.get('client') ?? '';
 
 const filters: SQL[] = [];
 if (q) {
-	const like = `%${q}%`;
-	const search = or(ilike(gameServer.name, like), ilike(userTable.email, like));
+	const pattern = `%${q}%`;
+	const search = or(like(gameServer.name, pattern), like(userTable.email, pattern));
 	if (search) filters.push(search);
 }
 const allowedStatuses = new Set(['active', 'pending', 'suspended', 'terminated']);

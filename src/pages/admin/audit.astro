@@ -1,5 +1,5 @@
 ---
-import { and, desc, eq, ilike, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, like, type SQL } from 'drizzle-orm';
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { getDb } from '../../db';
 import { auditLog, user as userTable } from '../../db/schema';
@@ -13,17 +13,17 @@ const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
 const pageSize = 50;
 
 const filters: SQL[] = [];
-if (action) filters.push(ilike(auditLog.action, `%${action}%`));
+if (action) filters.push(like(auditLog.action, `%${action}%`));
 if (actor) filters.push(eq(auditLog.actorUserId, actor));
 const whereClause = filters.length ? and(...filters) : undefined;
 
 const db = getDb();
 
-const [totalRow] = await db
-	.select({ count: sql<number>`COUNT(*)::int` })
+const allRows = await db
+	.select({ id: auditLog.id })
 	.from(auditLog)
 	.where(whereClause);
-const total = totalRow?.count ?? 0;
+const total = allRows.length;
 const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
 const rows = await db

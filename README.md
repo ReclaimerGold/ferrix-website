@@ -1,15 +1,15 @@
 # Ferrix — Minecraft hosting on Astro
 
-Astro SSR site for selling Minecraft hosting: accounts, paid plans, automated server provisioning, and a game panel integration for power and files. Auth is Better Auth on Postgres via Drizzle.
+Astro SSR site for selling Minecraft hosting: accounts, paid plans, automated server provisioning, and a game panel integration for power and files. Auth and app data are stored with Astro DB.
 
 ## Stack
 
 - **Astro 6** (`output: 'server'`, `@astrojs/node` standalone)
 - **Better Auth** (email + password, role on `user`, session cookies)
-- **Drizzle ORM + Postgres 16**
+- **Astro DB** (`astro:db`, SQLite/libSQL-compatible)
 - **Checkout + webhooks** (see `src/lib/stripe-*.ts`, `src/pages/api/stripe/`)
 - **Game panel API** client (`src/lib/pterodactyl.ts`)
-- **Docker / Compose** for parity and deploy
+- **Docker / Compose** (Portainer-ready stack) for parity and deploy
 
 ## Prerequisites
 
@@ -29,29 +29,32 @@ cp .env.example .env
 # edit .env — at minimum set BETTER_AUTH_SECRET (>=32 chars), STRIPE_MODE=test,
 # and your STRIPE_TEST_* keys and price IDs (see "Testing billing")
 
-# 3. Start Postgres
-docker compose up -d db
-
-# 4. Create tables (waits for Postgres to finish initializing)
+# 3. Create tables
 npm run db:migrate
 
-# 5. Run dev server
-npm run dev   # http://localhost:4321
+# 4. Run dev server
+npm run dev   # http://localhost:4321 (runs a quick permissions check first; see below)
 ```
 
-After registering your first account, promote it to admin:
+If `astro dev` fails with `EACCES` on `.astro` or cache dirs (often after `sudo` or Docker wrote files as root), run `npm run permissions:fix` or `sudo chown -R "$(id -un):$(id -gn)" .astro dist node_modules/.cache node_modules/.vite`.
 
-```bash
-npm run admin:promote -- you@example.com
-```
+To skip the pre-dev check (for example in automation), set `SKIP_PERMISSIONS_FIX=1` when running `npm run dev`.
+
+On first boot, Ferrix runs a setup wizard at `/setup`. The first account created there is promoted to `admin` and redirected to `/admin`.
 
 ## Running everything in Docker
 
+[`compose.yaml`](compose.yaml) runs **`web`** from a **registry image** (`WEB_IMAGE`, default `ferrix-web:local`). Set **`WEB_IMAGE`** to your GHCR image (for example `ghcr.io/your-org/ferrix-website:1.2.3`) in the stack environment or a `.env` file next to the compose file. Map the app with **`WEB_HOST_PORT`** (default `4321`) or put a reverse proxy in front.
+
+**Portainer:** create a stack, paste `compose.yaml`, then add environment variables in the UI (or upload an env file). Use the same keys as [`.env.example`](.env.example); for production set **`BETTER_AUTH_URL`**, **`PUBLIC_SITE_URL`**, and **`BETTER_AUTH_TRUSTED_ORIGINS`** to your public HTTPS origin.
+
+**Local build** (no registry):
+
 ```bash
-docker compose up --build
+docker compose -f compose.yaml -f compose.dev.yaml up --build
 ```
 
-The `web` container runs `scripts/migrate.mjs` on boot before starting Astro, so migrations are applied automatically.
+The `web` container runs `scripts/migrate.mjs` (`astro db push`) on boot before starting Astro, so schema changes are applied automatically.
 
 ## CI (GitHub Actions)
 
@@ -87,14 +90,12 @@ To go live, set `STRIPE_MODE=live`, fill `STRIPE_LIVE_*`, configure the producti
 
 | Command                    | What it does                                                         |
 | :------------------------- | :------------------------------------------------------------------- |
-| `npm run dev`              | Astro dev server on 4321                                             |
+| `npm run dev`              | Ensures cache dirs are writable, then Astro dev server on 4321       |
+| `npm run permissions:fix` | Fix/create `.astro`, `dist`, and Vite cache dirs; prints `chown` if needed |
 | `npm run build`            | Production SSR build into `./dist/`                                  |
-| `npm run db:generate`      | Generate a new Drizzle migration from `src/db/schema.ts`             |
-| `npm run db:migrate`       | Apply migrations (auto-retries until Postgres is ready)              |
-| `npm run db:studio`        | Drizzle Studio                                                       |
-| `npm run admin:promote -- <email>` | Flip a user's role to `admin`                                |
-| `npm run admin:demote -- <email>`  | Flip a user's role back to `customer`                        |
-| `npm run admin:list`       | List all admins                                                      |
+| `npm run db:generate`      | Push Astro DB schema from `db/config.ts`                              |
+| `npm run db:migrate`       | Apply Astro DB schema changes                                         |
+| `npm run db:studio`        | Open Astro DB Studio                                                  |
 | `npm run stripe:simulate -- --email <addr> [--plan <slug>] [--panel-id <num>]` | Dev-only: writes DB rows as if checkout succeeded—no billing API calls. Use sandbox mode + test cards to exercise the real checkout flow. |
 
 ## Project map
@@ -114,8 +115,8 @@ src/
     admin/       Admin dashboard (users + servers)
     dashboard/   Customer dashboard
     pricing.astro, login.astro, register.astro, index.astro
-scripts/          migrate.mjs (with retry), promote-admin.mjs
-drizzle/          Generated SQL migrations
+scripts/          migrate.mjs (schema push), stripe simulation + cutover helpers
+db/               Astro DB schema (`config.ts`)
 ```
 
 ## Known gaps / next steps
@@ -123,4 +124,4 @@ drizzle/          Generated SQL migrations
 - Email verification is disabled (`emailAndPassword.requireEmailVerification` off). Add an email provider when you're ready.
 - Game panel allocation picking uses `PTERODACTYL_DEFAULT_ALLOCATION_ID` when set; for multi-node, add an allocation picker in `src/lib/pterodactyl.ts`.
 - Webhook handler is idempotent (`stripe_event` table) but does not yet retry failed provisioning on its own. A cron/queue worker sweeping `game_server` rows where `status='pending'` and `subscriptionId IS NOT NULL` would close that loop.
-- No tests yet. `vitest` + a Postgres testcontainer is the natural next addition, and the HTTP probe used during bring-up is ready to be lifted into a real test suite.
+- No tests yet. `vitest` plus a deterministic Astro DB fixture/seed flow is the natural next addition, and the HTTP probe used during bring-up is ready to be lifted into a real test suite.

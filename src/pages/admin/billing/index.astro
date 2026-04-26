@@ -1,5 +1,5 @@
 ---
-import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, like, or, type SQL } from 'drizzle-orm';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { getDb } from '../../../db';
 import {
@@ -16,10 +16,10 @@ const status = params.get('status') ?? '';
 
 const filters: SQL[] = [];
 if (q) {
-	const like = `%${q}%`;
+	const pattern = `%${q}%`;
 	const search = or(
-		ilike(subscription.stripeSubscriptionId, like),
-		ilike(userTable.email, like),
+		like(subscription.stripeSubscriptionId, pattern),
+		like(userTable.email, pattern),
 	);
 	if (search) filters.push(search);
 }
@@ -38,13 +38,27 @@ const rows = await db
 		createdAt: subscription.createdAt,
 		userEmail: userTable.email,
 		userId: userTable.id,
-		serverCount: sql<number>`(SELECT COUNT(*)::int FROM ${gameServer} WHERE ${gameServer.subscriptionId} = ${subscription.id})`,
 	})
 	.from(subscription)
 	.innerJoin(userTable, eq(subscription.userId, userTable.id))
 	.where(whereClause)
 	.orderBy(desc(subscription.createdAt))
 	.limit(200);
+const serverRows = await db
+	.select({ subscriptionId: gameServer.subscriptionId })
+	.from(gameServer);
+const countsBySub = new Map<string, number>();
+for (const row of serverRows) {
+	if (!row.subscriptionId) continue;
+	countsBySub.set(
+		row.subscriptionId,
+		(countsBySub.get(row.subscriptionId) ?? 0) + 1,
+	);
+}
+const rowsWithCounts = rows.map((r) => ({
+	...r,
+	serverCount: countsBySub.get(r.id) ?? 0,
+}));
 
 function tone(s: string) {
 	if (s === 'active' || s === 'trialing') return 'ok';
@@ -82,10 +96,10 @@ function tone(s: string) {
 			</select>
 			<button type="submit">Apply</button>
 			{(q || status) ? <a class="filter-bar-result" href="/admin/billing">Clear</a> : null}
-			<span class="filter-bar-result" style="margin-left: auto;">{rows.length} result{rows.length === 1 ? '' : 's'}</span>
+			<span class="filter-bar-result" style="margin-left: auto;">{rowsWithCounts.length} result{rowsWithCounts.length === 1 ? '' : 's'}</span>
 		</form>
 		<div class="panel-body panel-body-flush">
-			{rows.length === 0 ? (
+			{rowsWithCounts.length === 0 ? (
 				<p class="admin-table-empty">No subscriptions match those filters.</p>
 			) : (
 				<table class="admin-table">
@@ -101,7 +115,7 @@ function tone(s: string) {
 						</tr>
 					</thead>
 					<tbody>
-						{rows.map((s) => (
+						{rowsWithCounts.map((s) => (
 							<tr>
 								<td><code>{s.stripeSubscriptionId}</code></td>
 								<td><a href={`/admin/users/${s.userId}`}>{s.userEmail}</a></td>

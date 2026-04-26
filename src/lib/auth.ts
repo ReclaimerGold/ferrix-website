@@ -17,7 +17,7 @@ export const auth = betterAuth({
 	baseURL: baseUrl,
 	secret: process.env.BETTER_AUTH_SECRET,
 	database: drizzleAdapter(getDb(), {
-		provider: 'pg',
+		provider: 'sqlite',
 		schema: authSchema,
 	}),
 	emailAndPassword: { enabled: true },

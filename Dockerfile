@@ -8,8 +8,6 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 FROM deps AS build
-ARG DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
-ENV DATABASE_URL=$DATABASE_URL
 ARG BETTER_AUTH_SECRET=01234567890123456789012345678901
 ENV BETTER_AUTH_SECRET=$BETTER_AUTH_SECRET
 ARG BETTER_AUTH_URL=http://localhost:4321
@@ -37,8 +35,7 @@ COPY --from=pruned /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/package.json ./
 COPY --from=build /app/package-lock.json ./
-COPY --from=build /app/drizzle ./drizzle
-COPY --from=build /app/drizzle.config.ts ./drizzle.config.ts
+COPY --from=build /app/db ./db
 COPY --from=build /app/scripts/migrate.mjs ./scripts/migrate.mjs
 USER astro
 EXPOSE 4321

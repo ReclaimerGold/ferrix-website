@@ -30,7 +30,6 @@ jobs:
         env:
           STRIPE_MODE: test
           STRIPE_TEST_SECRET_KEY: sk_test_ci0000000000000000000000000000000000000000000000000000
-          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
           BETTER_AUTH_SECRET: 01234567890123456789012345678901
           BETTER_AUTH_URL: http://localhost:4321
         run: npm run build

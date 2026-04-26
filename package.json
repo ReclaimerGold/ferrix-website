@@ -8,30 +8,29 @@
     "npm": ">=9.6.5"
   },
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
+    "permissions:fix": "node scripts/fix-permissions.mjs",
+    "dev": "node scripts/fix-permissions.mjs --dev && astro dev",
+    "build": "ASTRO_DATABASE_FILE=.astro/data-store.db astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "node scripts/migrate.mjs",
-    "db:studio": "drizzle-kit studio",
-    "admin:promote": "node scripts/promote-admin.mjs",
-    "admin:demote": "node scripts/promote-admin.mjs --demote",
-    "admin:list": "node scripts/promote-admin.mjs --list",
+    "db:generate": "ASTRO_DATABASE_FILE=.astro/data-store.db astro db push",
+    "db:migrate": "ASTRO_DATABASE_FILE=.astro/data-store.db astro db push",
+    "db:studio": "ASTRO_DATABASE_FILE=.astro/data-store.db astro db studio",
+    "db:cutover": "node scripts/data-cutover.mjs",
     "stripe:simulate": "node scripts/simulate-stripe-webhook.mjs"
   },
   "dependencies": {
+    "@astrojs/db": "^0.16.0",
     "@astrojs/node": "^10.0.5",
     "astro": "^6.1.7",
     "better-auth": "^1.6.5",
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",
-    "pg": "^8.20.0",
     "stripe": "^22.0.2",
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@types/pg": "^8.20.0",
+    "pg": "^8.20.0",
     "drizzle-kit": "^0.31.10"
   }
 }

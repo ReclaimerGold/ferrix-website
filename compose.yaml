@@ -1,30 +1,24 @@
-services:
-  db:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: ferrix
-    ports:
-      - '5432:5432'
-    volumes:
-      - ferrix_pg:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d ferrix']
-      interval: 5s
-      timeout: 5s
-      retries: 5
+# Stack for Portainer (or plain `docker compose`): set WEB_IMAGE to your GHCR tag (override
+# the default) and fill secrets in the stack environment (or a Portainer .env). Only the web
+# port is published to the host (see WEB_HOST_PORT).
+#
+# Local build instead of a registry image:
+#   docker compose -f compose.yaml -f compose.dev.yaml up --build
 
+name: ferrix
+
+services:
   web:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ${WEB_IMAGE:-ferrix-web:local}
+    restart: unless-stopped
+    networks:
+      - internal
     ports:
-      - '4321:4321'
+      - '${WEB_HOST_PORT:-4321}:4321'
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/ferrix
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-01234567890123456789012345678901}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:4321}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:4321}
       BETTER_AUTH_TRUSTED_ORIGINS: ${BETTER_AUTH_TRUSTED_ORIGINS:-http://localhost:4321}
       STRIPE_MODE: ${STRIPE_MODE:-test}
       STRIPE_TEST_SECRET_KEY: ${STRIPE_TEST_SECRET_KEY:-}
@@ -38,17 +32,25 @@ services:
       STRIPE_LIVE_PRICE_ID_PRO: ${STRIPE_LIVE_PRICE_ID_PRO:-}
       STRIPE_LIVE_PRICE_ID_ELITE: ${STRIPE_LIVE_PRICE_ID_ELITE:-}
       PTERODACTYL_PANEL_URL: ${PTERODACTYL_PANEL_URL:-}
+      PUBLIC_PTERODACTYL_PANEL_URL: ${PUBLIC_PTERODACTYL_PANEL_URL:-}
       PTERODACTYL_APPLICATION_KEY: ${PTERODACTYL_APPLICATION_KEY:-}
-      PTERODACTYL_NODE_ID: ${PTERODACTYL_NODE_ID:-1}
-      PTERODACTYL_LOCATION_ID: ${PTERODACTYL_LOCATION_ID:-1}
       PTERODACTYL_DEFAULT_EGG_ID: ${PTERODACTYL_DEFAULT_EGG_ID:-}
       PTERODACTYL_DEFAULT_NEST_ID: ${PTERODACTYL_DEFAULT_NEST_ID:-}
+      PTERODACTYL_DEFAULT_ALLOCATION_ID: ${PTERODACTYL_DEFAULT_ALLOCATION_ID:-}
+      PTERODACTYL_LOCATION_ID: ${PTERODACTYL_LOCATION_ID:-1}
       PTERODACTYL_DEFAULT_MEMORY_MB: ${PTERODACTYL_DEFAULT_MEMORY_MB:-4096}
       PTERODACTYL_DEFAULT_DISK_MB: ${PTERODACTYL_DEFAULT_DISK_MB:-10240}
+      PTERODACTYL_DEFAULT_CPU_LIMIT: ${PTERODACTYL_DEFAULT_CPU_LIMIT:-200}
       PTERODACTYL_DEFAULT_DOCKER_IMAGE: ${PTERODACTYL_DEFAULT_DOCKER_IMAGE:-}
-    depends_on:
-      db:
-        condition: service_healthy
+      PTERODACTYL_STARTUP_CMD: ${PTERODACTYL_STARTUP_CMD:-}
+      PTERODACTYL_SERVER_ENV_JSON: ${PTERODACTYL_SERVER_ENV_JSON:-{}}
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:4321/api/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
 
-volumes:
-  ferrix_pg:
+networks:
+  internal:
+    driver: bridge
